@@ -601,6 +601,18 @@ K1_TEXT = [
     ('thirteen years of ages', 'thirteen years of age'),
     ('m = o, in', 'm = 0, in'),
     ('tion noch, unerklärlich', 'tion, noch unerklärlich'),
+    ('peint très-<lb/>\nbien la', 'peint très-bien<lb/>\nla'),
+    ('factors of Plackwell', 'factors of Blackwell'),
+    ('sensational leadings', 'sensational headings'),
+    ('die Arbeitmasse', 'die Arbeitsmasse'),
+    ('che no è altero che', 'che non è altro che'),
+    ('des divideuses', 'des dévideuses'),
+    ('des teinturieurs', 'des teinturiers'),
+    ('Border slaves states', 'Border slave states'),
+    ('s&#x2019;ad-<lb/>\ndresser', 's&#x2019;a-<lb/>\ndresser'),
+    ('progettar sistimi', 'progettar sistemi'),
+    ('thus emerced', 'thus amerced'),
+    ('jeder andren Waaren <hi', 'jeder andren Waare <hi'),
 ]
 
 K2_TEXT = [
@@ -887,6 +899,8 @@ K2_TEXT = [
     ('entwickeln,<lb/>\nsich daher', 'entwickeln<lb/>\nsich daher'),
     ('5. &#x201E; 25&#x2014;30.', '5. &#x201E; 21&#x2014;25.'),
     ('also Waare = 100 <hi', 'also Waare = 1000 <hi'),
+    ('marchand acheter', 'marchand acheteur'),
+    ('Umschlagsperiode; 1', 'Umschlagsperiode: 1'),
 ]
 
 K31_TEXT = [
@@ -1042,6 +1056,9 @@ K31_TEXT = [
     ('what is was', 'what it was'),
     ("p' = 16&#x2153; %", "p' = 16&#x2154; %"),
     ('= 66&#x2153; %', '= 66&#x2154; %'),
+    ('<p>c.) Die', '<p>c) Die'),
+    ('relativer stärkerer', 'relativ stärkerer'),
+    ('Strasse-<lb/>\npflastern', 'Strassen-<lb/>\npflastern'),
 ]
 
 K32_TEXT = [
@@ -1201,4 +1218,9 @@ K32_TEXT = [
     ('Noten füllen,<lb/>\nnun', 'Noten füllen<lb/>\nnun'),
     ('eine Rente,<lb/>\nzahle,', 'eine Rente<lb/>\nzahle,'),
     ('von 4 qrs, auf', 'von 4 qrs. auf'),
+    ('Bank Akts', 'Bank Acts'),
+    ('deren juristischen', 'deren juristische'),
+    ('darstellte, dieselbe;', 'darstellte, derselbe;'),
+    ('auf einen Theil der bessern', 'auf einem Theil der bessern'),
+    ('irgend einem der,', 'irgend einer der,'),
 ]

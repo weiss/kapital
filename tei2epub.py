@@ -1995,7 +1995,8 @@ class Book:
                 'Vom DTA ausgewiesene Korrekturen (sic/corr) sind übernommen.',
                 'Sachliche Fehler sind nicht berichtigt: Namen, Daten,'
                 ' Seitenangaben und der Wortlaut von Zitaten stehen wie im'
-                ' Druck' + vol.get('factual_note', '.'),
+                ' Druck' + vol.get('factual_note', '.') + ' Setzfehler in'
+                ' Zitaten sind dagegen berichtigt.',
             ]
         )
         structure = vol.get('structure', []) + vol.get(

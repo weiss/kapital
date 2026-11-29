@@ -763,8 +763,9 @@ for _vol in VOLUMES.values():
 
 _digits = (
     ' Ziffern und Rechenzeichen sperrt der Druck oft nicht; sie sind mit'
-    ' hervorgehoben, wo sie zwischen gesperrten Wörtern stehen oder die Menge'
-    ' einer gesperrten Ware angeben („20 Ellen Leinwand“).'
+    ' hervorgehoben, wo sie zwischen gesperrten Wörtern stehen, die Menge'
+    ' einer gesperrten Ware angeben („20 Ellen Leinwand“) oder als Jahreszahl'
+    ' zu einem gesperrten Titel gehören.'
 )
 VOLUMES['1']['emphasis_note'] = _digits
 VOLUMES['3']['emphasis_note'] += _digits

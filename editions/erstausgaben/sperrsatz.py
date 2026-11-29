@@ -6,8 +6,9 @@ and the emphasis often starts one letter early ("Wert<hi>hgrösse" for
 "Werth<hi>grösse"). Entries are raw_fixes.
 
 Digits and the signs = and + are mostly not spaced; digits() extends the
-emphasis over them where they stand between spaced words or give the
-quantity of a spaced commodity ("20 Ellen Leinwand").
+emphasis over them where they stand between spaced words, give the
+quantity of a spaced commodity ("20 Ellen Leinwand") or close a spaced title
+within quotation marks ("Lond. 1821").
 """
 
 import re
@@ -19,17 +20,25 @@ _GAP = re.compile(rf'</hi>(\.?{_SP}(?:{_TOK}{_SP})+){re.escape(H)}')
 _LEAD = re.compile(
     rf'(?<![\w.,;])(\d+) {re.escape(H)}(?=Ellen|Rock|Röcke|Pfd\.|Unzen)'
 )
+_TAIL = re.compile(rf'</hi>(\.?{_SP}\d+[½¼¾⅓⅔]?\.?)(?=&#x201C;)')
+_TAILS = ('lbs. Garn, werth</hi> 30 sh.', 'Vertheurung von</hi> 20 %')
+
+
+def _spaced(t, i):
+    # the element closed at i is a spaced one without nested markup
+    j = max(t.rfind('<hi ', 0, i), t.rfind('</hi>', 0, i))
+    return t.startswith(H, j)
 
 
 def digits(s):
-    def gap(m):
-        # only if the closed element is a spaced one without nested markup
-        t, i = m.string, m.start()
-        j = max(t.rfind('<hi ', 0, i), t.rfind('</hi>', 0, i))
-        return m.group(1) if t.startswith(H, j) else m.group(0)
-
+    for t in _TAILS:
+        s = s.replace(t, t.replace('</hi>', '') + '</hi>')
     s = _LEAD.sub(lambda m: H + m.group(1) + ' ', s)
-    return _GAP.sub(gap, s)
+    for rx, end in ((_GAP, ''), (_TAIL, '</hi>')):
+        s = rx.sub(
+            lambda m: m[1] + end if _spaced(m.string, m.start()) else m[0], s
+        )
+    return s
 
 
 def shift(pairs):

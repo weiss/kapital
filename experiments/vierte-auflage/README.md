@@ -71,3 +71,8 @@ Arbeitsverzeichnis `work/` (oder `$K4WORK`), darin `img/`, `tess/`, `hocr/`,
 - **Sichtprüfung:** Nach dem MEW-Abgleich bleiben etwa 370 Stellen auf gut 120
   Seiten (Vorworte, Kap. 1, Kap. 8). Hochgerechnet auf den Band sind das rund
   2.500.
+
+## Fortsetzung
+
+Ein zweiter Versuch mit MEGA² II/10, der Erstausgabe und MEW 23 als weiteren
+Zeugen steht in `zeugen/`.

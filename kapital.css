@@ -154,6 +154,11 @@ a.fnlabel {
   margin: 0 .12em;
   font-size: .9em;
   line-height: 1.15;
+  font-variant-numeric: lining-nums;
+}
+
+.rek.disp .frac {
+  font-size: 1em;
 }
 
 .frac .num, .frac .den {

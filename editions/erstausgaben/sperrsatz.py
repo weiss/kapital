@@ -4,9 +4,32 @@ against the facsimile.
 Word spaces are hard to see in spaced type: words run together or fall apart,
 and the emphasis often starts one letter early ("Wert<hi>hgrösse" for
 "Werth<hi>grösse"). Entries are raw_fixes.
+
+Digits and the signs = and + are mostly not spaced; digits() extends the
+emphasis over them where they stand between spaced words or give the
+quantity of a spaced commodity ("20 Ellen Leinwand").
 """
 
+import re
+
 H = '<hi rendition="#g">'
+_SP = r'(?:\s|<lb/>)*'
+_TOK = r'(?:[=+]|\d+[½¼¾⅓⅔]?\.?(?: ?%)?)'
+_GAP = re.compile(rf'</hi>(\.?{_SP}(?:{_TOK}{_SP})+){re.escape(H)}')
+_LEAD = re.compile(
+    rf'(?<![\w.,;])(\d+) {re.escape(H)}(?=Ellen|Rock|Röcke|Pfd\.|Unzen)'
+)
+
+
+def digits(s):
+    def gap(m):
+        # only if the closed element is a spaced one without nested markup
+        t, i = m.string, m.start()
+        j = max(t.rfind('<hi ', 0, i), t.rfind('</hi>', 0, i))
+        return m.group(1) if t.startswith(H, j) else m.group(0)
+
+    s = _LEAD.sub(lambda m: H + m.group(1) + ' ', s)
+    return _GAP.sub(gap, s)
 
 
 def shift(pairs):

@@ -7848,10 +7848,6 @@
 "Straßenreuber",
 "sz"
 ],
-"Strassepflastern": [
-"Straßepflastern",
-"sz"
-],
 "Strumpfwaaren": [
 "Strumpfwaren",
 "word"
@@ -12495,6 +12491,10 @@
 "culminirend": [
 "kulminierend",
 "word"
+],
+"curse": [
+"kurse",
+"foreign?"
 ],
 "cyklopische": [
 "zyklopische",
@@ -19850,6 +19850,7 @@
 "Birmingham",
 "Bishop",
 "Blackburn",
+"Blackwell",
 "Blaise",
 "Blanco",
 "Bleak",
@@ -20623,6 +20624,7 @@
 "Lord",
 "Lords",
 "Lordship",
+"Lorsqu",
 "Louis",
 "Lowell",
 "Lowering",
@@ -20883,6 +20885,7 @@
 "Parcelle",
 "Pari",
 "Paris",
+"Parlementaire",
 "Parliament",
 "Parliamentary",
 "Parmentier",
@@ -21689,6 +21692,7 @@
 "admitting",
 "adopt",
 "adopted",
+"adresser",
 "adult",
 "adultes",
 "advance",
@@ -21769,6 +21773,7 @@
 "altijd",
 "altogether",
 "altri",
+"altro",
 "always",
 "aléatoire",
 "ambiguity",
@@ -22670,6 +22675,7 @@
 "difficulty",
 "difficulté",
 "difficultés",
+"différence",
 "différentes",
 "dignity",
 "dimanche",
@@ -22940,6 +22946,7 @@
 "ensuit",
 "ensuite",
 "ensure",
+"entendus",
 "enter",
 "entered",
 "enterprise",
@@ -25244,6 +25251,7 @@
 "single",
 "singulière",
 "sinking",
+"sistemi",
 "situated",
 "six",
 "size",

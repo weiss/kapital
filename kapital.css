@@ -322,6 +322,14 @@ div.list div.item {
   padding-left: 1em;
 }
 
+.calc, .rek.disp {
+  font-variant-numeric: lining-nums;
+}
+
+table {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 table.data {
   margin: .8em auto;
   border-collapse: collapse;

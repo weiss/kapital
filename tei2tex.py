@@ -76,15 +76,8 @@ def cls(e):
     return (e.get('class') or '').split()
 
 
-CALC = re.compile(r'[=+×]')
 LINING = r'\addfontfeatures{Numbers=Lining}'
-
-
-def calc(e):
-    s = re.sub(r'Kapital [IVX]+ =', '', plain(e))
-    return bool(CALC.search(s)) or (
-        any('u' in cls(x) for x in e.iter()) and any(c.isdigit() for c in s)
-    )
+calc = T.is_calc
 
 
 def plain(e):

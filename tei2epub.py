@@ -1411,21 +1411,57 @@ def xhtml_doc(title, body_cls=None, css='../css/kapital.css'):
     return html, body
 
 
+BLOCK_LINES = ('c', 'et', 'right')
+
+
+def is_calc(e):
+    """A calculation set off from the text: it has an operator or a sum under
+    a rule."""
+    s = re.sub(r'Kapital [IVX]+ =', '', ' '.join(''.join(e.itertext()).split()))
+    return bool(re.search(r'[=+×]', s)) or (
+        any('u' in (x.get('class') or '').split() for x in e.iter())
+        and any(c.isdigit() for c in s)
+    )
+
+
+def mark_calcs(html):
+    # wie lining_runs in tei2tex: eine Rechnung über mehrere abgesetzte Zeilen
+    # erhält durchgehend Versalziffern
+    def setoff(e):
+        c = (e.get('class') or '').split()
+        return (
+            e.tag == H + 'div'
+            and 'list' in c
+            or (e.tag == H + 'p' and c[:1] and c[0] in BLOCK_LINES)
+        )
+
+    for parent in list(html.iter()):
+        run = []
+        for e in list(parent) + [None]:
+            if e is not None and setoff(e):
+                run.append(e)
+                continue
+            if any(is_calc(x) for x in run):
+                for x in run:
+                    if any(ch.isdigit() for ch in ''.join(x.itertext())):
+                        x.set('class', x.get('class') + ' calc')
+            run = []
+
+
 def split_blocks(html):
     """Lift centered and indented lines out of their paragraph: some reading
     systems (KOReader) mis-indent a paragraph that holds a block-level span."""
     html = etree.fromstring(etree.tostring(html))
     for p in list(html.iter(H + 'p')):
         if not any(
-            c.tag == H + 'span' and c.get('class') in ('c', 'et', 'right')
-            for c in p
+            c.tag == H + 'span' and c.get('class') in BLOCK_LINES for c in p
         ):
             continue
         cur = etree.Element(H + 'p', dict(p.attrib))
         cur.text = p.text
         out = [cur]
         for c in list(p):
-            if c.tag == H + 'span' and c.get('class') in ('c', 'et', 'right'):
+            if c.tag == H + 'span' and c.get('class') in BLOCK_LINES:
                 blk = etree.Element(H + 'p', {'class': c.get('class')})
                 blk.text = c.text
                 blk.extend(list(c))
@@ -1447,11 +1483,12 @@ def split_blocks(html):
         nxt = last.getnext() if i else None
         if (
             i
-            and last.get('class') in ('c', 'et', 'right')
+            and last.get('class') in BLOCK_LINES
             and nxt is not None
             and nxt.tag == H + 'table'
         ):
             last.set('class', last.get('class') + ' keep')
+    mark_calcs(html)
     return html
 
 

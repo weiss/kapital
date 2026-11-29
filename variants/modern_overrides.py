@@ -77,6 +77,8 @@ OVERRIDES = {
     'excommunicire': 'exkommuniziere',
     'Indess': 'Indes',
     'indess': 'indes',
+    'Unterdess': 'Unterdes',
+    'unterdess': 'unterdes',
     'Hülfe': 'Hilfe',
     'hülfen': None,
     'hülfe': None,

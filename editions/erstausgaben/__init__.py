@@ -139,7 +139,7 @@ K1 = {
             ),
         ),
     ],
-    'raw_hook': lambda s: sperrsatz.digits(k1_raw(s)),
+    'raw_hook': lambda s: sperrsatz.extend(k1_raw(s)),
     'struct_hook': k1_struct,
     'formulas': [
         r'\lab{c}{410}',
@@ -320,7 +320,7 @@ K2 = {
     'tei': HERE / 'sources' / 'marx_kapital02_1885.xml',
     'key': 'k2',
     'dir': 'marx_kapital02_1885',
-    'raw_hook': sperrsatz.digits,
+    'raw_hook': sperrsatz.extend,
     'prefix': '',
     'idp': '',
     'br_levels': 3,
@@ -533,7 +533,7 @@ K31 = {
     'tei': HERE / 'sources' / 'marx_kapital0301_1894.xml',
     'key': 'k31',
     'dir': 'marx_kapital0301_1894',
-    'raw_hook': sperrsatz.digits,
+    'raw_hook': sperrsatz.extend,
     'prefix': 'I/',
     'idp': '1-',
     'br_levels': 3,
@@ -642,7 +642,7 @@ K32 = {
     'tei': HERE / 'sources' / 'marx_kapital0302_1894.xml',
     'key': 'k32',
     'dir': 'marx_kapital0302_1894',
-    'raw_hook': sperrsatz.digits,
+    'raw_hook': sperrsatz.extend,
     'prefix': 'II/',
     'idp': '2-',
     'br_levels': 3,
@@ -762,12 +762,14 @@ for _vol in VOLUMES.values():
     )
 
 _digits = (
-    ' Ziffern und Rechenzeichen sperrt der Druck oft nicht; sie sind mit'
-    ' hervorgehoben, wo sie zwischen gesperrten Wörtern stehen, die Menge'
-    ' einer gesperrten Ware angeben („20 Ellen Leinwand“) oder als Jahreszahl'
-    ' zu einem gesperrten Titel gehören.'
+    ' Ziffern und Rechenzeichen sperrt der Druck oft nicht, und bei einzelnen'
+    ' Buchstaben ist Sperrung nicht zu erkennen. Mit hervorgehoben sind sie, wo'
+    ' sie zwischen gesperrten Wörtern stehen, die Menge einer gesperrten Ware'
+    ' angeben („20 Ellen Leinwand“), als Jahreszahl zu einem gesperrten Titel'
+    ' oder als Initiale zu einem gesperrten Namen gehören („F. Engels“).'
 )
 VOLUMES['1']['emphasis_note'] = _digits
+VOLUMES['2']['emphasis_note'] += _digits
 VOLUMES['3']['emphasis_note'] += _digits
 
 for _part, _fixes in (

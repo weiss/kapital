@@ -8,7 +8,8 @@ and the emphasis often starts one letter early ("Wert<hi>hgrösse" for
 Digits and the signs = and + are mostly not spaced; digits() extends the
 emphasis over them where they stand between spaced words, give the
 quantity of a spaced commodity ("20 Ellen Leinwand") or close a spaced title
-within quotation marks ("Lond. 1821").
+within quotation marks ("Lond. 1821"). initials() does the same for
+initials before a spaced name, where spacing cannot be seen ("F. Engels").
 """
 
 import re
@@ -39,6 +40,28 @@ def digits(s):
             lambda m: m[1] + end if _spaced(m.string, m.start()) else m[0], s
         )
     return s
+
+
+_INITIALS = re.compile(
+    r'(?<![\w.;])(?<!z\. )(?![IVX]\. ?(?![A-Z]\.))((?:[A-Z]\. ?){1,3})'
+    rf'(<lb/>\n)?{re.escape(H)}(?=[A-Z](?!ep|ond))'
+)
+_NOT_NAME = re.compile(r'(?:<head>|&#x2014;|\b(?:des|der|die|das))\s*$')
+
+
+def initials(s):
+    return _INITIALS.sub(
+        lambda m: (
+            m[0]
+            if _NOT_NAME.search(m.string[max(0, m.start() - 12) : m.start()])
+            else H + m[1] + (m[2] or '')
+        ),
+        s,
+    )
+
+
+def extend(s):
+    return initials(digits(s))
 
 
 def shift(pairs):

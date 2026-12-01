@@ -456,17 +456,26 @@ def image_check(r, reg, X):
     src = next((z for z in (st, sa, sm_) if z and proj(z) == pg), None)
     if not pg or src is None or proj(take) == pg:
         return r
-    m1 = re.match(r'^(.*[^\W\d_])(.*)$', take)
+    # the R of the placeholder is no letter of the word
+    m1 = re.match(r'^(.*[^\W\d_])(.*)$', take.replace(R, '¤'))
     m2 = re.match(r'^(.*[^\W\d_])(.*)$', src)
     if not m1 or not m2:
         return r
     tail, newtail = m1.group(2), m2.group(2)
-    if R in tail and R not in newtail:
+    slots = [k for k, ch in enumerate(tail) if ch in '.,;:!?']
+    if '¤' in tail and '¤' not in newtail and len(slots) == len(pg):
+        # the scan's punctuation into the places the take has for it
+        chars = list(tail)
+        for k, ch in zip(slots, pg):
+            chars[k] = ch
+        newtail = ''.join(chars)
+    elif '¤' in tail and '¤' not in newtail:
         marks = ''.join(ch for ch in tail if ch not in '.,;:!?')
-        pos = [tail.index(c) for c in '.,;:!?' if c in tail]
-        newtail = marks + pg if tail.index(R) < min(pos or [99]) else pg + marks
+        newtail = (
+            marks + pg if tail.index('¤') < min(slots or [99]) else pg + marks
+        )
     r.update(
-        take=m1.group(1) + newtail.replace('"', '“'),
+        take=(m1.group(1) + newtail.replace('"', '“')).replace('¤', R),
         img=got,
         cls=r['cls'] + '+img',
         auto=True,
@@ -503,10 +512,10 @@ def image_order(r, reg, X):
     if len(hit) != 1:
         return None
     tl = re.sub(r'“+', '“', re.sub(r'[*\'‘’ʰ"]', '“', hit[0])).replace('R', R)
-    m = re.match(r'^(.*[^\W\d_])', r.get('take') or r['x'])
+    m = re.match(r'^(.*[^\W\d_])', (r.get('take') or r['x']).replace(R, '¤'))
     if not m:
         return None
-    body = m.group(1)
+    body = m.group(1).replace('¤', R)
     hm = re.match(r'^\W*', r['m']).group(0)
     ha = re.match(r'^\W*', r['a']).group(0)
     if not re.match(r'^\W', body) and hm and ha:

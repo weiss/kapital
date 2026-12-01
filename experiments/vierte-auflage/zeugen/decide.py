@@ -756,6 +756,25 @@ def classify_vote(reg, X, M, wit):
     return r
 
 
+def stray(st, sm_, last):
+    """The print has marks that MEGA and 1867 do not, where type does not
+    stand: apart from the word, a lone quote before it, a hyphen within the
+    line or after punctuation. Specks and pencil."""
+    pm = re.sub(r'[\w\s]', '', sm_)
+    px = re.sub(r'[\w\s]', '', st)
+    if len(px) <= len(pm) or any(px.count(ch) < pm.count(ch) for ch in pm):
+        return False
+    return bool(
+        re.search(r'\s[^\w\s„(]+(\s|$)', st)
+        or re.match(r"^[‚‘’'`]+\w", st)
+        and not re.search(r"[‚‘’'`]", sm_)
+        or re.search(r'\w-$', st)
+        and not sm_.endswith('-')
+        and not last['eol']
+        or re.search(r'[.,;:]-$', st)
+    )
+
+
 def print_vs_mega_1867(r, i2, X):
     """Both scan OCRs read alike, MEGA and 1867 agree against them: a joint
     OCR error, a correction by MEGA (the print stays), or a misprint of
@@ -778,7 +797,7 @@ def print_vs_mega_1867(r, i2, X):
         )
         r.update(
             cls='print_vs_mega_1867_punct',
-            take=mfix if junky or missing else sx,
+            take=mfix if junky or missing or stray(st, sm_, X[i2 - 1]) else sx,
             auto=True,
         )
     elif junky or confusable(st, sm_) or confusable(st.replace('b', 'h'), sm_):

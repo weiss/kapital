@@ -105,6 +105,8 @@ def run(sec):
                     [[c0 + i1, c1 + i1], r], X, Ms, d['mew'], d['wit']
                 )
                 rr['moved'] = True
+                rr['mpart'] = pm
+                rr['mr'] = [rr['mr'][0] + j1, rr['mr'][1] + j1]
                 recs.append(rr)
         res[part] = {'words': len(X), 'mega_words': len(MW), 'recs': recs}
     # tables transcribed for the first edition

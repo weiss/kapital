@@ -57,7 +57,8 @@ def ocr_stream(pkl, part):
     """The 1890 words of one part ('body' or 'notes') in reading order, with
     the readings of Tesseract (t), ABBYY (a) and the pilot's choice (x).
     Line-end hyphens are joined (kept before a capital); note numbers and
-    ref figures glued to words are dropped."""
+    ref figures glued to words are dropped, the figure kept as 'ref' of its
+    word and the note number as 'nlab' of the word after it."""
     with open(pkl, 'rb') as f:
         pages = pickle.load(f)
     words = []
@@ -108,10 +109,16 @@ def ocr_stream(pkl, part):
             p['box2'] = (w['leaf'], w['box'])
             continue
         out.append(dict(w))
-    for w in out:
-        if not w.get('nstart'):
-            for f in ('x', 't', 'a'):
-                w[f] = strip_ref(w[f])
+    for k, w in enumerate(out):
+        if w.get('nstart'):
+            if k + 1 < len(out):
+                out[k + 1]['nlab'] = w['x']
+            continue
+        m = REFTAIL.match(w['x'])
+        if m:
+            w['ref'] = m.group(2)
+        for f in ('x', 't', 'a'):
+            w[f] = strip_ref(w[f])
     return [w for w in out if w['x'] and not w.get('nstart')]
 
 

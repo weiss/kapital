@@ -703,6 +703,7 @@ def classify(reg, X, M, mew, wit):
         t2 = image_order(r, reg, X)
         if t2:
             r.update(take=t2, auto=True, cls=r['cls'] + '+imgorder')
+    r['xr'], r['mr'] = list(reg[0]), list(reg[1])
     return finalize(r, reg, X)
 
 

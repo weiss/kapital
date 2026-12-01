@@ -1,0 +1,16 @@
+@ l n u
+Vor 6 Uhr Morgens | 15 | Minuten.
+Nach 6 Uhr Nachmittags | 15 | „
+Für Frühstückszeit | 10 | „
+Beim Mittagessen | 20 | „
+---
+ | 60 | Minuten.
+:: Summa in 5 Tagen: 300 Minuten.
+
+@ l n u
+:: <hi rendition="#g">An Samstagen.</hi>
+===
+Vor 6 Uhr Morgens | 15 | Minuten.
+Für Frühstück | 10 | „
+Nach 2 Uhr Nachmittags | 15 | „
+:: Wöchentlicher Gesammtgewinn: 340 Minuten.

@@ -21,21 +21,24 @@ import rec
 
 def rule_y(leaf, x0, x1):
     """y of the short rule above the footnotes, or None. It is light and
-    thin, starts near the left edge of the column and has blank rows above
-    and below."""
+    thin, maybe tilted, starts near the left edge of the column and has
+    blank rows above and below."""
     im = rec.image(leaf)
     dark = im[:, max(0, x0 - 40) : x1 + 40] < 215
     h = dark.shape[0]
     for y in range(int(h * 0.06), h - 150):
-        if not dark[y].any():
+        if not dark[y].any() or dark[y - 7 : y - 1].sum() > 30:
             continue
-        row = dark[y : y + 8].any(axis=0)
-        if not 120 < int(row.sum()) < 520:
+        end = y
+        while end < y + 20 and dark[end].any():
+            end += 1
+        cols = dark[y:end].sum(axis=0)
+        xs = np.nonzero(cols)[0]
+        if not 120 < len(xs) < 520:
             continue
-        xs = np.nonzero(row)[0]
         if xs[0] > 160 or not 240 < xs[-1] - xs[0] < 480:
             continue
-        if dark[y - 7 : y - 1].sum() > 30 or dark[y + 10 : y + 18].sum() > 40:
+        if end == y + 20 or dark[end + 1 : end + 9].sum() > 40:
             continue
         return y
     return None

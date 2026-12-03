@@ -467,6 +467,9 @@ def el(parent, tag, cls=None, **attrs):
     return e
 
 
+ASCII_SPACE = ' \t\n\r'
+
+
 def add_text(parent, s):
     if not s:
         return
@@ -476,12 +479,12 @@ def add_text(parent, s):
         parent.text = (parent.text or '') + s
 
 
-def rstrip_end(e):
+def rstrip_end(e, chars=None):
     if len(e):
         if e[-1].tail:
-            e[-1].tail = e[-1].tail.rstrip()
+            e[-1].tail = e[-1].tail.rstrip(chars)
     elif e.text:
-        e.text = e.text.rstrip()
+        e.text = e.text.rstrip(chars)
 
 
 def noteref_link(parent, href, label, cls, rid=None):
@@ -1074,7 +1077,7 @@ class Converter:
                         kind.append('pu')
                     c = el(tr, 'td', ' '.join(kind) or None)
                 self.inline(cell, c, br=True)
-                rstrip_end(c)
+                rstrip_end(c, ASCII_SPACE)
                 if c.tag == H + 'th' and not ''.join(c.itertext()).strip():
                     c.tag = H + 'td'
                 lines = re.split(
@@ -1337,8 +1340,10 @@ def tidy(root):
         H + 'div',
         H + 'td',
     ):
+        # the figure spaces that align the numbers of a table column stay
+        ws = ASCII_SPACE if e.tag == H + 'td' else None
         if e.text:
-            e.text = e.text.lstrip()
+            e.text = e.text.lstrip(ws)
         k = 0
         while (
             k < len(e)
@@ -1347,11 +1352,11 @@ def tidy(root):
             and not (e.text or '').strip()
         ):
             if e[k].tail:
-                e[k].tail = e[k].tail.lstrip()
+                e[k].tail = e[k].tail.lstrip(ws)
                 if e[k].tail:
                     break
             k += 1
-        rstrip_end(e)
+        rstrip_end(e, ws)
     for br in root.iter(H + 'br'):
         if br.tail:
             br.tail = br.tail.lstrip()

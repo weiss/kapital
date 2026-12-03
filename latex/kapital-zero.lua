@@ -1,12 +1,13 @@
--- The old-style zero of Crimson Pro Italic 1.004 is drawn upright; shear it
--- by the italic angle (12°) around its vertical centre until this is fixed.
+-- The old-style zero of Crimson Pro Italic 1.004 is drawn upright; until this
+-- is fixed, shear it around its vertical centre by 10°, about the slant of the
+-- round italic forms (the italic angle is 12°).
 
 local HLIST, VLIST = node.id('hlist'), node.id('vlist')
 local GLYPH, KERN, WHATSIT = node.id('glyph'), node.id('kern'), node.id('whatsit')
 local SAVE = node.subtype('pdf_save')
 local MATRIX = node.subtype('pdf_setmatrix')
 local RESTORE = node.subtype('pdf_restore')
-local SLANT = math.tan(math.rad(12))
+local SLANT = math.tan(math.rad(10))
 
 local targets = {}
 

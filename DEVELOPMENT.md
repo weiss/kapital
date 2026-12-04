@@ -85,6 +85,9 @@ ist, wo erst der Gedankengang ein anderes Wort oder Zeichen verlangt.
 
 - **Faksimiles:**
   `https://www.deutschestextarchiv.de/media/images/<id>/<id>_<NNNN>_1600px.jpg`.
+  `<id>` ist der Name der Quelldatei ohne `.xml`, `<NNNN>` die laufende
+  Nummer des Scans aus dem Seitenumbruch (`<pb n="22" facs="#f0041"/>`: S. 22
+  ist Scan `0041`).
 - **XML:** `https://www.deutschestextarchiv.de/book/download_xml/<id>`. Die
   Seite verlangt JavaScript, also im Browser laden. Wer die Quellen
   aktualisiert, sollte danach `SHA256SUMS` erneuern und den Build prüfen:

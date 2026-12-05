@@ -244,6 +244,8 @@ class TeX:
             return r'\vfrac{' + c[0].text + '}{' + c[1].text + '}'
         if 'u' in k:
             return r'\underline{' + self.inl(c) + '}'
+        if 'hang' in k:
+            return r'\rlap{' + self.inl(c) + '}'
         if k[:1] == ['rek'] and 'disp' in k:
             return self.block_mark(r'\dispf{' + self.display(c) + '}')
         if k[:1] == ['rek'] or k[:1] in (

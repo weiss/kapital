@@ -820,6 +820,8 @@ class Converter:
             e = el(out, 'sub')
         elif rend == '#u':
             e = el(out, 'span', 'u')
+        elif rend == '#hang':
+            e = el(out, 'span', 'hang')
         elif rend == '#vf':
             e = el(out, 'span', 'vf')
             num, den = txt.split('/')

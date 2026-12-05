@@ -42,8 +42,10 @@ FIG, PUNCT, FRAC_GAP = '\u2007', '\u2008', '\u2002\u2004'
 FRACTION = re.compile(r'(?<![\d/])(?:(\d+) )?(\d+/\d+)(?![\d/])')
 SIC = re.compile(r'\s*\{(.*)\}$')
 NUMBER = re.compile(
-    r'([−+]?(?:\d{1,3}(?: \d{3})+|\d[\d.,]*?)|−)?(?: ?(\d+/\d+))?([.,]| ?%)?'
+    r'([−+]?(?:\d{1,3}(?: \d{3})+|\d[\d.,]*?)|−)?(?: ?(\d+/\d+))?( ?%)?'
 )
+SUFFIX = re.compile(r'(?:<note/>)?[.,]?$')
+HANG = '<hi rendition="#hang">{}</hi>'
 GROUPS = re.compile(r'(?<=\d) (?=\d{3}(?!\d))')
 INDEX = re.compile(r'(?<=\d)_([a-z])')
 
@@ -72,17 +74,17 @@ def plain(s):
 
 def align(cells):
     """Pad the numbers of a column so that, centred, their units digits stand
-    below each other."""
-    notes = {i: c.endswith('<note/>') for i, c in enumerate(cells)}
-    cells = [c[:-7] if notes[i] else c for i, c in enumerate(cells)]
+    below each other; a note or a closing full stop or comma hangs."""
+    ends = [SUFFIX.search(c).group() for c in cells]
+    cells = [c[: len(c) - len(e)] for c, e in zip(cells, ends)]
     nums = {i: NUMBER.fullmatch(c) for i, c in enumerate(cells)}
     nums = {i: m for i, m in nums.items() if m and (m.group(1) or m.group(2))}
     if len(nums) < 2:
-        return [c + '<note/>' * notes[i] for i, c in enumerate(cells)]
+        return [c + e for c, e in zip(cells, ends)]
     longest = max((m.group(1) or '' for m in nums.values()), key=len)
     frac = any(m.group(2) for m in nums.values())
     tail = any(m.group(3) for m in nums.values())
-    out = list(cells)
+    out = [c + e for c, e in zip(cells, ends)]
     for i, m in nums.items():
         whole, unit = m.group(1) or '', m.group(3) or ''
         pad = ''.join(
@@ -97,8 +99,8 @@ def align(cells):
             (gap + pad + num + unit)
             if unit
             else pad + num + gap + (FRAC_GAP if tail else '')
-        )
-    return [c + '<note/>' * notes[i] for i, c in enumerate(out)]
+        ) + (HANG.format(ends[i]) if ends[i] else '')
+    return out
 
 
 def column_types(body, n):
@@ -109,7 +111,9 @@ def column_types(body, n):
             for r in body
             if r[j] not in ('', '<', '^') and r[j + 1 :] != ['<'] * (n - j - 1)
         ]
-        if cells and all(NUMBER.fullmatch(c) or c in '—–' for c in cells):
+        if cells and all(
+            NUMBER.fullmatch(SUFFIX.sub('', c)) or c in '—–' for c in cells
+        ):
             types.append('n')
         else:
             types.append('l' if j == 0 else 'c')

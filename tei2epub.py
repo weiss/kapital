@@ -56,7 +56,7 @@ A11Y_SUMMARY = (
     ' Fußnoten und den Seitenzahlen der Erstausgabe; Tabellen und Formeln sind'
     ' als Text gesetzt.'
 )
-TABLE_CLASS = {'l': 'al', 'r': 'ar', 'u': 'un', 't': 'tx', 'm': 'al'}
+TABLE_CLASS = {'l': 'al', 'r': 'ar', 'u': 'un', 't': 'tx', 'm': 'am'}
 TABLE_TEXT = 7  # em that a column of running text counts for at most
 # classes of kapital.css with their font size and cell padding in em; a table
 # gets the first one

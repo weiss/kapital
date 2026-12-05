@@ -76,6 +76,7 @@ def cls(e):
     return (e.get('class') or '').split()
 
 
+TOP_TYPES = 'lt'
 LINING = r'\addfontfeatures{Numbers=Lining}'
 calc = T.is_calc
 
@@ -699,6 +700,12 @@ class TeX:
             for j, k in enumerate(types)
             if k == 't'
         }
+        first = types.index('t') if 't' in types else -1
+        low = (
+            first > 0
+            and types.count('t') == 1
+            and not set(types[:first]) & set(TOP_TYPES)
+        )
         spec = ''.join(
             (
                 '@{\\hskip.3em}l'
@@ -715,10 +722,12 @@ class TeX:
                             else (
                                 k
                                 if k != 't'
-                                else r'>{\raggedright\hangindent=1em'
-                                r'\arraybackslash}p{'
-                                + f'{min(text[j] * .46, 10):.1f}em'
-                                + '}'
+                                else '>{'
+                                + (r'\global\tablines=1\relax' * (j == first))
+                                + r'\raggedright\hangindent=1em\arraybackslash}'
+                                + ('b' if low else 'p')
+                                + f'{{{min(text[j] * .46, 10):.1f}em}}'
+                                + r'<{\tabendtext}'
                             )
                         )
                     )
@@ -773,9 +782,15 @@ class TeX:
             if rule and i:
                 out.append(r'\midrule')
             cells, at = [], 0
+            shift = first >= 0 and any(c[:2] == (first, 1) for c in row)
             for j, span, _, ln, _ in row:
                 cells += [''] * (j - at)
                 txt = ' '.join(x.strip() for x in ln)
+                if shift and span == 1 and j > first and txt:
+                    if low and types[j] in TOP_TYPES:
+                        txt = r'\tabraise{' + txt + '}'
+                    elif not low and types[j] not in TOP_TYPES:
+                        txt = r'\tablow{' + txt + '}'
                 cells.append(
                     r'\multicolumn{' + str(span) + '}{c}{' + txt + '}'
                     if span > 1

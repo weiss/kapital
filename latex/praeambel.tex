@@ -211,6 +211,15 @@
   \else\makebox[\linewidth][c]{\usebox\wtbox}\fi}
 \newcommand{\tabfont}{%
   \addfontfeatures{Numbers={Lining,Monospaced}}\setlength{\tabcolsep}{.4em}}
+% Zahlen auf der letzten Zeile umbrochener Texteinträge, wie im Druck
+\newcount\tablines
+\makeatletter
+\newcommand{\tabendtext}{\@finalstrut\@arstrutbox\par
+  \ifnum\prevgraf>\tablines \global\tablines=\prevgraf\fi
+  \let\@finalstrut\@gobble}
+\makeatother
+\newcommand{\tablow}[1]{\lower\dimexpr\normalbaselineskip*(\tablines-1)\relax\hbox{#1}}
+\newcommand{\tabraise}[1]{\raise\dimexpr\normalbaselineskip*(\tablines-1)\relax\hbox{#1}}
 \newcommand{\linerule}[1]{\kern.12em\rule[.3em]{#1}{.4pt}\kern.12em}
 % Brüche im Fließtext eine Stufe kleiner und mit 2 pt Luft zu den Nachbarzeilen,
 % in abgesetzten Formeln in voller Größe; Versalziffern, damit Zähler und Nenner

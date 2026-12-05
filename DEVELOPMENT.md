@@ -208,12 +208,13 @@ Zellen enthalten TEI-Auszeichnung (`<lb/>` für den Umbruch im Kopf); `1 1/3` un
 Eine Leerzeile beginnt eine weitere Tabelle an derselben Stelle; so sind
 Tabellen geteilt, die für die Zeile eines Lesegeräts zu breit sind. Ohne
 `@`-Zeile ergeben sich die Spaltenarten aus dem Inhalt. Linien stehen nur
-waagerecht, gestürzte Köpfe des Drucks sind waagerecht gesetzt. Das EPUB wählt
-die Schriftgröße nach der geschätzten Breite der Tabelle (`TABLE_SIZES`,
-`TABLE_LINE` in `tei2epub.py`); der Bau meldet Tabellen, die auch im kleinsten
-Grad zu breit bleiben. Berichtigt ist nur, was der Rechengang oder die
-Schreibweise der Tabelle selbst als Druckfehler ausweist; die editorische Notiz
-listet diese Stellen aus den Dateien auf.
+waagerecht, gestürzte Köpfe des Drucks sind waagerecht gesetzt. Läuft ein
+Eintrag über mehrere Zeilen, steht Text (l, t) oben, alles andere wie im Druck
+auf seiner letzten Zeile. Das EPUB wählt die Schriftgröße nach der geschätzten
+Breite der Tabelle (`TABLE_SIZES`, `TABLE_LINE` in `tei2epub.py`); der Bau
+meldet Tabellen, die auch im kleinsten Grad zu breit bleiben. Berichtigt ist
+nur, was der Rechengang oder die Schreibweise der Tabelle selbst als Druckfehler
+ausweist; die editorische Notiz listet diese Stellen aus den Dateien auf.
 
 ## Erweitern
 

@@ -379,6 +379,14 @@ table.tab th, table.tab td {
   adobe-hyphenate: none;
 }
 
+table.tab td {
+  vertical-align: bottom;
+}
+
+table.tab td.al, table.tab td.tx {
+  vertical-align: top;
+}
+
 table.tab .hang {
   display: inline-block;
   width: 0;
@@ -401,7 +409,7 @@ table.tab tr.rule td {
   border-top: 1px solid;
 }
 
-table.tab .al {
+table.tab .al, table.tab .am {
   text-align: left;
 }
 

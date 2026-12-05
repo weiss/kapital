@@ -296,7 +296,8 @@ Wortformen und Satzbau bleiben („andren“, „verschiedne“, „geschehn“)
   - Apostrophe: ins, aufs, Smiths.
   - Zahlen: Dezimalkomma; schmale Leerzeichen zwischen den Tausendern ab
     fünf Stellen, in Tabellen ab vier (50,47 statt 50.47, 307 068 898 statt
-    307,068,898, 8894 statt 8,894). Ein Komma vor drei Ziffern trennt
+    307,068,898, 8894 statt 8,894); im Fließtext auch, wo der Druck nicht
+    gliedert (15 000 statt 15000). Ein Komma vor drei Ziffern trennt
     Tausender, jeder andere Punkt oder jedes andere Komma Dezimalen; was davon
     abweicht, steht in `THOUSANDS` und `KEEP`, geprüft an der MEGA, die
     dieselbe Umstellung vornimmt. Uhrzeiten, Maße in Fuß und Zoll und

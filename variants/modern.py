@@ -878,6 +878,7 @@ def phrases_across_lines(segs, foreign):
 NUMBER = re.compile(r'(?<![\d.,])\d+(?:[.,]\d+)+(?!\d)')
 NOT_DECIMAL = re.compile(r'(?:\d+\.\d+ × )+\d+\.\d+|\d+\.\d+(?=[½¼¾⅓⅔⅛⅜⅝⅞])')
 PAD = re.compile(r'^[\u2007\u2008\u202f\u2002\u2004]+(?=\d)')
+LONG = re.compile(r'(?<![\d.,/\u202f])\d{5,}(?![\d/]|[.,]\d)')
 
 
 def number(num, key, cell):
@@ -918,7 +919,17 @@ def numbers(s, key, cell):
     s = NUMBER.sub(rep, s)
     if cell:
         s = PAD.sub(lambda m: m.group().replace('\u2008', '\u202f'), s)
+    else:
+        s = LONG.sub(rep_long, s)
     return s
+
+
+def rep_long(m):
+    if re.search(r'\b(?:No|Nr)\.\s*$', m.string[: m.start()]):
+        return m.group()
+    new = re.sub(r'(?<=\d)(?=(\d{3})+$)', '\u202f', m.group())
+    _log[(m.group(), new)] += 1
+    return new
 
 
 def transform(root, part):
@@ -946,8 +957,9 @@ def transform(root, part):
                 words[k - 1] if k else '',
                 words[k - 2] if k > 1 else '',
             )
+            if not (n and all(flags[k : k + n])):
+                new = numbers(new, part['key'], b.tag == TEI + 'cell')
             k += n
-            new = numbers(new, part['key'], b.tag == TEI + 'cell')
             if new != t:
                 setattr(e, a, new)
         phrases_across_lines(segs, foreign)
@@ -1006,10 +1018,13 @@ def adjust(vol):
                 (
                     f
                     if f.startswith('img:')
-                    else re.sub(
-                        r'(?<!\\)\b[A-Za-zÄÖÜäöüß]{2,}\b',
-                        lambda m: MAP.get(m.group(0), m.group(0)),
-                        f,
+                    else LONG.sub(
+                        rep_long,
+                        re.sub(
+                            r'(?<!\\)\b[A-Za-zÄÖÜäöüß]{2,}\b',
+                            lambda m: MAP.get(m.group(0), m.group(0)),
+                            f,
+                        ),
                     )
                 )
                 for f in part['formulas']

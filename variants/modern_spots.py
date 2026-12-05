@@ -2037,3 +2037,33 @@ EDGES = [
     ('^…(?= Herr Potter)', ' …'),
     ('^\\(\\+ (?=[23]000$)', ' (+ '),
 ]
+
+# Numbers whose separator is not read by the general rule (comma before three
+# digits groups thousands, anything else marks decimals), checked against the
+# MEGA: points that group thousands, and notations that are no decimals
+# (exchange rates in marks and schillings or guilders and stuivers).
+THOUSANDS = {
+    'k1': {
+        '40.673',
+        '1.594',
+        '48.354',
+        '2.031',
+        '48.980',
+        '2.348',
+        '43.366',
+        '2.439',
+    },
+}
+KEEP = {
+    'k1': {'5.30'},
+    'k32': {
+        '25.75',
+        '13.10',
+        '25.80',
+        '25.90',
+        '26.05',
+        '13.13',
+        '26.15',
+        '25.20',
+    },
+}

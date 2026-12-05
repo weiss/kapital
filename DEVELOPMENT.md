@@ -294,6 +294,13 @@ Wortformen und Satzbau bleiben („andren“, „verschiedne“, „geschehn“)
     viele, wenige) außerhalb des Satzanfangs, von Tageszeiten (nachts,
     morgens).
   - Apostrophe: ins, aufs, Smiths.
+  - Zahlen: Dezimalkomma; schmale Leerzeichen zwischen den Tausendern ab
+    fünf Stellen, in Tabellen ab vier (50,47 statt 50.47, 307 068 898 statt
+    307,068,898, 8894 statt 8,894). Ein Komma vor drei Ziffern trennt
+    Tausender, jeder andere Punkt oder jedes andere Komma Dezimalen; was davon
+    abweicht, steht in `THOUSANDS` und `KEEP`, geprüft an der MEGA, die
+    dieselbe Umstellung vornimmt. Uhrzeiten, Maße in Fuß und Zoll und
+    Wechselkurse bleiben, wie sie sind.
   - Die Regeln sehen eine Zeile der Vorlage und, über Zeilen- und
     Seitenumbrüche hinweg, die folgende; über Auszeichnungen (Sperrung,
     Indizes) sehen sie nicht hinweg.

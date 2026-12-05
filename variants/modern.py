@@ -17,7 +17,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .modern_spots import COMMAS, EDGES, SPELLINGS
+from .modern_spots import COMMAS, EDGES, KEEP, SPELLINGS, THOUSANDS
 
 NAME = 'modern'
 NOTICE = (
@@ -28,7 +28,10 @@ NOTICE = (
     ' jeder statt Jeder). Fehlende Kommas vor Nebensätzen und'
     ' Infinitivgruppen sind ergänzt, und das Komma nach einer Anführung oder'
     ' einem Einschub zwischen Gedankenstrichen steht hinter dem schließenden'
-    ' Zeichen. Wortformen und Satzbau sind unverändert'
+    ' Zeichen. Zahlen haben ein Dezimalkomma und schmale Leerzeichen zwischen'
+    ' den Tausendern (50,47 statt 50.47, 307\u202f068\u202f898 statt'
+    ' 307,068,898); wo der Druck nicht eindeutig ist, folgt die Lesart der'
+    ' MEGA. Wortformen und Satzbau sind unverändert'
     ' (z. B. „andren“, „verschiedne“, „geschehn“, „ward“). Fremdsprachige Zitate,'
     ' Eigennamen und Titel bleiben in ihrer Schreibung, ebenso'
     ' frühneuhochdeutsche Zitate (Luther). Grundlage ist eine Wortliste aller'
@@ -872,6 +875,52 @@ def phrases_across_lines(segs, foreign):
         e2.tail = lead + cut + t2[len(lead) + len(tail) :]
 
 
+NUMBER = re.compile(r'(?<![\d.,])\d+(?:[.,]\d+)+(?!\d)')
+NOT_DECIMAL = re.compile(r'(?:\d+\.\d+ × )+\d+\.\d+|\d+\.\d+(?=[½¼¾⅓⅔⅛⅜⅝⅞])')
+PAD = re.compile(r'^[\u2007\u2008\u202f\u2002\u2004]+(?=\d)')
+
+
+def number(num, key, cell):
+    """Decimal comma and thin spaces between thousands, which group four
+    digits only in tables."""
+    if num in KEEP.get(key, ()):
+        return num
+    parts = re.split('[.,]', num)
+    seps = re.findall('[.,]', num)
+    if len(seps) > 1:
+        if any(len(p) != 3 for p in parts[1:]):
+            return num
+        whole, frac = parts, None
+    elif len(parts[1]) == 3 and (
+        seps[0] == ',' or num in THOUSANDS.get(key, ())
+    ):
+        whole, frac = parts, None
+    else:
+        whole, frac = [parts[0]], parts[1]
+    digits = ''.join(whole)
+    if len(whole) > 1 or cell:
+        if len(digits) > 4 or cell and len(digits) > 3:
+            digits = re.sub(r'(?<=\d)(?=(\d{3})+$)', '\u202f', digits)
+    return digits + (',' + frac if frac else '')
+
+
+def numbers(s, key, cell):
+    keep = [m.span() for m in NOT_DECIMAL.finditer(s)]
+
+    def rep(m):
+        if any(a <= m.start() < b for a, b in keep):
+            return m.group()
+        new = number(m.group(), key, cell)
+        if new != m.group():
+            _log[(m.group(), new)] += 1
+        return new
+
+    s = NUMBER.sub(rep, s)
+    if cell:
+        s = PAD.sub(lambda m: m.group().replace('\u2008', '\u202f'), s)
+    return s
+
+
 def transform(root, part):
     _log.clear()
     for b in blocks(root):
@@ -898,6 +947,7 @@ def transform(root, part):
                 words[k - 2] if k > 1 else '',
             )
             k += n
+            new = numbers(new, part['key'], b.tag == TEI + 'cell')
             if new != t:
                 setattr(e, a, new)
         phrases_across_lines(segs, foreign)

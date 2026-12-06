@@ -222,12 +222,16 @@
 \newcommand{\tabraise}[1]{\raise\dimexpr\normalbaselineskip*(\tablines-1)\relax\hbox{#1}}
 \newcommand{\linerule}[1]{\kern.12em\rule[.3em]{#1}{.4pt}\kern.12em}
 % Brüche im Fließtext eine Stufe kleiner und mit 2 pt Luft zu den Nachbarzeilen,
-% in abgesetzten Formeln in voller Größe; Versalziffern, damit Zähler und Nenner
-% gleichmäßig am Bruchstrich stehen
+% in abgesetzten Formeln in voller Größe; Versalziffern und gleicher Abstand
+% über und unter dem Bruchstrich, den TeX sonst nach den Grundlinien bemisst
 \newif\ifdisplayfrac
+\newcommand{\fracgaps}{\Umathfractionnumup\displaystyle=0pt
+  \Umathfractiondenomdown\displaystyle=0pt
+  \Umathfractionnumvgap\displaystyle=.2em
+  \Umathfractiondenomvgap\displaystyle=.2em\relax}
 \newcommand{\Frac}[2]{\text{\addfontfeatures{Numbers=Lining}%
-  \ifdisplayfrac$\dfrac{#1}{#2}$\else
-    \raisebox{0pt}[\dimexpr\height+2pt][\dimexpr\depth+2pt]{\small$\dfrac{#1}{#2}$}%
+  \ifdisplayfrac$\fracgaps\dfrac{#1}{#2}$\else
+    \raisebox{0pt}[\dimexpr\height+2pt][\dimexpr\depth+2pt]{\small$\fracgaps\dfrac{#1}{#2}$}%
   \fi}}
 \newcommand{\ovarc}[1]{\overline{#1}}
 \newcommand{\lab}[2]{\overbrace{#2}^{\text{\scriptsize #1}}}

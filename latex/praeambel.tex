@@ -1,4 +1,5 @@
 % Präambel aller Bände; erwartet \Sprache (german oder ngerman) und \Titel
+\RequirePackage{fix-cm}
 \documentclass[
   paper=5.5in:8.5in,
   BCOR=16mm,
@@ -221,17 +222,24 @@
 \newcommand{\tablow}[1]{\lower\dimexpr\normalbaselineskip*(\tablines-1)\relax\hbox{#1}}
 \newcommand{\tabraise}[1]{\raise\dimexpr\normalbaselineskip*(\tablines-1)\relax\hbox{#1}}
 \newcommand{\linerule}[1]{\kern.12em\rule[.3em]{#1}{.4pt}\kern.12em}
-% Brüche im Fließtext eine Stufe kleiner und mit 2 pt Luft zu den Nachbarzeilen,
+% Brüche im Text eine Stufe kleiner als die umgebende Schrift (wie \small zu
+% \normalsize) und mit 2 pt Luft zu den Nachbarzeilen,
 % in abgesetzten Formeln in voller Größe; Versalziffern und gleicher Abstand
 % über und unter dem Bruchstrich, den TeX sonst nach den Grundlinien bemisst
 \newif\ifdisplayfrac
+\makeatletter
+\AtBeginDocument{{\small\xdef\fracsmall{\number\dimexpr\f@size pt}}%
+  {\normalsize\xdef\fracnormal{\number\dimexpr\f@size pt}}}
+\newcommand{\fracsize}{%
+  \fontsize{\dimexpr\f@size pt*\fracsmall/\fracnormal\relax}{0pt}\selectfont}
+\makeatother
 \newcommand{\fracgaps}{\Umathfractionnumup\displaystyle=0pt
   \Umathfractiondenomdown\displaystyle=0pt
   \Umathfractionnumvgap\displaystyle=.2em
   \Umathfractiondenomvgap\displaystyle=.2em\relax}
 \newcommand{\Frac}[2]{\text{\addfontfeatures{Numbers=Lining}%
   \ifdisplayfrac$\fracgaps\dfrac{#1}{#2}$\else
-    \raisebox{0pt}[\dimexpr\height+2pt][\dimexpr\depth+2pt]{\small$\fracgaps\dfrac{#1}{#2}$}%
+    \raisebox{0pt}[\dimexpr\height+2pt][\dimexpr\depth+2pt]{\fracsize$\fracgaps\dfrac{#1}{#2}$}%
   \fi}}
 \newcommand{\ovarc}[1]{\overline{#1}}
 \newcommand{\lab}[2]{\overbrace{#2}^{\text{\scriptsize #1}}}

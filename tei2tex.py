@@ -907,11 +907,12 @@ class TeX:
             out.append(r'\clearpage')
         if toc and lv <= self.chap:
             out.append(r'\thispagestyle{plain.scrheadings}')
+        marks = []
         if h.get('id'):
-            out.append(r'\phantomsection\label{' + h.get('id') + '}')
+            marks.append(r'\phantomsection\label{' + h.get('id') + '}')
             lab = self.labels.get(h.get('id'))
             if lab:
-                out.append(
+                marks.append(
                     r'\bookmark[level='
                     + str(self.levels[h.get('id')] - 1)
                     + ',dest='
@@ -921,7 +922,7 @@ class TeX:
                     + '}'
                 )
                 if lv <= self.chap:
-                    out.append(
+                    marks.append(
                         r'\markboth{'
                         + esc(running(lab))
                         + '}{'
@@ -929,10 +930,16 @@ class TeX:
                         + '}'
                     )
                 elif lv == self.chap + 1:
-                    out.append(r'\markright{' + esc(running(lab)) + '}')
+                    marks.append(r'\markright{' + esc(running(lab)) + '}')
         style = max(1, lv - (self.chap - 2)) if toc else lv
         out.append(
-            '\\' + LEVELS[min(style, 6) - 1] + '{' + pre + title.strip() + '}'
+            '\\'
+            + LEVELS[min(style, 6) - 1]
+            + '{'
+            + ''.join(marks)
+            + pre
+            + title.strip()
+            + '}'
         )
         self.after_heading = True
         return '\n'.join(out) + '\n\n'

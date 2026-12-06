@@ -259,4 +259,5 @@
   \parindent=0pt\hangindent=1em\noindent #2%
   \nobreak\leaders\hbox to .6em{\hss.\hss}\hfill\nobreak
   \hbox to 2.5em{\hss\tocpage{#3}}\par}}
-\newcommand{\tocbook}[1]{\par\medskip{\centering\itshape #1\par}\smallskip}
+\newcommand{\tocbook}[1]{\par\medskip
+  {\centering\itshape\def\\{\par\nobreak}#1\par}\nobreak\smallskip}

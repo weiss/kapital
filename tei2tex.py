@@ -550,14 +550,12 @@ class TeX:
                 and len(plain(b)) - sum(len(plain(x)) for x in maths) < 16
             ):
                 return r'\fitline{' + self.inl(b) + '}\n\n'
-            return self.flow_par(
-                self.inl(b),
-                indent=(
-                    'cont' not in k
-                    and 'verse' not in k
-                    and not self.after_heading_take()
-                ),
-            )
+            plain_par = 'cont' not in k and 'verse' not in k
+            first = plain_par and self.after_heading_take()
+            par = self.flow_par(self.inl(b), indent=plain_par and not first)
+            if first:
+                return r'{\clubpenalty=10000 ' + par.rstrip() + '\\par}\n\n'
+            return par
         if t in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
             return self.heading(b)
         if t == 'div' and 'list' in k:

@@ -487,6 +487,56 @@ def rstrip_end(e, chars=None):
         e.text = e.text.rstrip(chars)
 
 
+def balance_hangs(cells):
+    """Set the endings of a number column inline and pad the other cells to
+    the same width, so that the column stays aligned."""
+    ends = []
+    for c in cells:
+        h = next(
+            (x for x in c.iter(H + 'span') if x.get('class') == 'hang'), None
+        )
+        if h is None:
+            ends.append((0, 0))
+            continue
+        sups = [x for x in h if x.tag == H + 'sup']
+        digits = sum(len(''.join(x.itertext())) for x in sups)
+        punct = len((h.text or '').strip()) + sum(
+            len((x.tail or '').strip()) for x in h
+        )
+        ends.append((punct, digits))
+        unwrap(h)
+    if not any(ends):
+        return
+    punct, digits = (max(x) for x in zip(*ends))
+    for c, (p, d) in zip(cells, ends):
+        pad = '\u2008' * (punct - p)
+        last = c[-1] if len(c) else None
+        if last is None:
+            c.text = (c.text or '') + pad
+        else:
+            last.tail = (last.tail or '') + pad
+        if digits > d:
+            el(c, 'sup', 'fnref').text = '\u2007' * (digits - d)
+
+
+def unwrap(e):
+    parent, i = e.getparent(), e.getparent().index(e)
+    prev = e.getprevious()
+    if prev is None:
+        parent.text = (parent.text or '') + (e.text or '')
+    else:
+        prev.tail = (prev.tail or '') + (e.text or '')
+    kids = list(e)
+    for k, x in enumerate(kids):
+        parent.insert(i + k, x)
+    last = kids[-1] if kids else (parent[i - 1] if i else None)
+    if last is None:
+        parent.text = (parent.text or '') + (e.tail or '')
+    else:
+        last.tail = (last.tail or '') + (e.tail or '')
+    parent.remove(e)
+
+
 def noteref_link(parent, href, label, cls, rid=None):
     sup = el(parent, 'sup', cls)
     a = el(sup, 'a', href=href, role='doc-noteref')
@@ -1033,7 +1083,7 @@ class Converter:
         for pb in breaks:
             t.remove(pb)
         rows = tab.findall(TEI + 'row')
-        width, wide = [0] * len(types), []
+        width, wide, cols = [0] * len(types), [], {}
         for i, row in enumerate(rows):
             head = row.get('role') == 'label'
             cls = (
@@ -1078,6 +1128,8 @@ class Converter:
                     if types[j + span : j + span + 1] == ['u']:
                         kind.append('pu')
                     c = el(tr, 'td', ' '.join(kind) or None)
+                    if span == 1:
+                        cols.setdefault(j, []).append(c)
                 self.inline(cell, c, br=True)
                 rstrip_end(c, ASCII_SPACE)
                 if c.tag == H + 'th' and not ''.join(c.itertext()).strip():
@@ -1106,6 +1158,8 @@ class Converter:
                     c.set('rowspan', str(down))
         for j, span, w in wide:
             width[j] += max(0, w + 0.65 * (1 - span) - sum(width[j : j + span]))
+        for cells in cols.values():
+            balance_hangs(cells)
         for pb in reversed(breaks):
             first = t[0][0]
             pb.tail, first.text = first.text, None

@@ -387,10 +387,6 @@ table.tab td.al, table.tab td.tx {
   vertical-align: top;
 }
 
-table.tab .hang {
-  display: inline-block;
-  width: 0;
-}
 table.tab th {
   padding-top: .25em;
   padding-bottom: .25em;

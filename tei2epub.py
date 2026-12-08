@@ -740,8 +740,9 @@ def render_tex(src, parent, roman=False):
 
 
 class Converter:
-    def __init__(self, vol):
+    def __init__(self, vol, fmt='epub'):
         self.vol = vol
+        self.fmt = fmt
         self.pending_pb = []
         self.pages = []
         self.file = None
@@ -1158,7 +1159,7 @@ class Converter:
                     c.set('rowspan', str(down))
         for j, span, w in wide:
             width[j] += max(0, w + 0.65 * (1 - span) - sum(width[j : j + span]))
-        for cells in cols.values():
+        for cells in cols.values() if self.fmt == 'epub' else ():
             balance_hangs(cells)
         for pb in reversed(breaks):
             first = t[0][0]
@@ -1564,7 +1565,7 @@ class Book:
     def __init__(self, vol, fmt='epub'):
         self.vol = vol
         self.fmt = fmt
-        self.C = Converter(vol)
+        self.C = Converter(vol, fmt)
         self.files = []
         self.file_seq = 0
         self.first_body = None

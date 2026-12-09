@@ -277,6 +277,11 @@ p.keep {
   break-after: avoid;
 }
 
+p.intro {
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
 .et {
   display: block;
   margin-left: 2em;

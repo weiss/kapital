@@ -1486,17 +1486,31 @@ def is_calc(e):
     )
 
 
+def setoff(e):
+    c = (e.get('class') or '').split()
+    return (
+        e.tag == H + 'div'
+        and 'list' in c
+        or (e.tag == H + 'p' and c[:1] and c[0] in BLOCK_LINES)
+    )
+
+
+def mark_intros(html):
+    # wie INTRO in tei2tex: ein Absatz, der mit Doppelpunkt abgesetzte Zeilen
+    # einleitet, bleibt bei ihnen
+    for p in html.iter(H + 'p'):
+        nxt = p.getnext()
+        if (
+            nxt is not None
+            and setoff(nxt)
+            and ''.join(p.itertext()).rstrip().endswith(':')
+        ):
+            p.set('class', ((p.get('class') or '') + ' intro').strip())
+
+
 def mark_calcs(html):
     # wie lining_runs in tei2tex: eine Rechnung über mehrere abgesetzte Zeilen
     # erhält durchgehend Versalziffern
-    def setoff(e):
-        c = (e.get('class') or '').split()
-        return (
-            e.tag == H + 'div'
-            and 'list' in c
-            or (e.tag == H + 'p' and c[:1] and c[0] in BLOCK_LINES)
-        )
-
     for parent in list(html.iter()):
         run = []
         for e in list(parent) + [None]:
@@ -1551,6 +1565,7 @@ def split_blocks(html):
         ):
             last.set('class', last.get('class') + ' keep')
     mark_calcs(html)
+    mark_intros(html)
     return html
 
 

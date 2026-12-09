@@ -262,7 +262,10 @@ class TeX:
             ['cases'],
             ['brz'],
         ):
-            return '$' + self.math_el(c) + '$'
+            m = self.math_el(c)
+            if re.search(r'\\(ovarc|lab|nt|brz)', m):
+                return r'\mathpad{$' + m + '$}'
+            return '$' + m + '$'
         if 'c' in k:
             return self.block_mark(
                 r'\cenline{' + (LINING if calc(c) else '') + self.inl(c) + '}'

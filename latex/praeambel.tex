@@ -246,6 +246,10 @@
     \raisebox{0pt}[\dimexpr\height+2pt][\dimexpr\depth+2pt]{\fracsize$\fracgaps\dfrac{#1}{#2}$}%
   \fi}}
 \newcommand{\ovarc}[1]{\overline{#1}}
+% Luft zu den Nachbarzeilen für Formeln mit Klammern und Strichen darüber, wie
+% bei Brüchen im Text
+\newcommand{\mathpad}[1]{%
+  \raisebox{0pt}[\dimexpr\height+2pt][\dimexpr\depth+2pt]{#1}}
 \newcommand{\lab}[2]{\overbrace{#2}^{\text{\scriptsize #1}}}
 \newbox\brzhalf
 \newcommand{\nt}[2]{\overset{\text{\scriptsize #1}}{#2}}

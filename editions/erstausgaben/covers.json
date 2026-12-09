@@ -1,8 +1,34 @@
 {
-  "cover1.png": {"vol": "Erster Band", "book": "Buch I: Der Produktionsprocess des Kapitals",
-                 "year": "1867", "src": "Erstausgabe nach dem Deutschen Textarchiv"},
-  "cover2.png": {"vol": "Zweiter Band", "book": "Buch II: Der Cirkulationsprocess des Kapitals",
-                 "editor": "Friedrich Engels", "year": "1885", "src": "Erstausgabe nach dem Deutschen Textarchiv"},
-  "cover3.png": {"vol": "Dritter Band", "book": "Buch III: Der Gesammtprocess<br>der kapitalistischen Produktion",
-                 "editor": "Friedrich Engels", "year": "1894", "src": "Erstausgabe nach dem Deutschen Textarchiv"}
+  "src": {
+    "": "Erstausgabe nach dem Deutschen Textarchiv",
+    "modern": "Erstausgabe in heutiger Rechtschreibung nach dem Deutschen Textarchiv"
+  },
+  "volumes": {
+    "cover1.png": {
+      "vol": "Erster Band",
+      "book": {
+        "": "Buch I: Der Produktionsprocess des Kapitals",
+        "modern": "Buch I: Der Produktionsprozess des Kapitals"
+      },
+      "year": "1867"
+    },
+    "cover2.png": {
+      "vol": "Zweiter Band",
+      "book": {
+        "": "Buch II: Der Cirkulationsprocess des Kapitals",
+        "modern": "Buch II: Der Zirkulationsprozess des Kapitals"
+      },
+      "editor": "Friedrich Engels",
+      "year": "1885"
+    },
+    "cover3.png": {
+      "vol": "Dritter Band",
+      "book": {
+        "": "Buch III: Der Gesammtprocess<br>der kapitalistischen Produktion",
+        "modern": "Buch III: Der Gesamtprozess<br>der kapitalistischen Produktion"
+      },
+      "editor": "Friedrich Engels",
+      "year": "1894"
+    }
+  }
 }

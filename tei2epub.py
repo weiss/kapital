@@ -2670,6 +2670,12 @@ def load_volume(edition, band, variants):
         for m in mods:
             if hasattr(m, 'adjust'):
                 m.adjust(vol)
+        cover = vol['cover']
+        cover = cover.with_stem(
+            cover.stem + ''.join(f'-{m.NAME}' for m in mods)
+        )
+        if cover.exists():
+            vol['cover'] = cover
     return vol
 
 

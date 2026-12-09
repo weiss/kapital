@@ -25,8 +25,8 @@ html, body {
 body {
   width: 1264px;
   height: 1680px;
-  background: #f3eee4;
-  color: #1b1714;
+  background: #{{BG}};
+  color: #{{FG}};
   font-family: C;
   position: relative;
   overflow: hidden;
@@ -34,12 +34,12 @@ body {
 .frame {
   position: absolute;
   inset: 64px;
-  border: 2px solid #1b1714;
+  border: 2px solid #{{FG}};
 }
 .frame2 {
   position: absolute;
   inset: 78px;
-  border: 1px solid #1b1714;
+  border: 1px solid #{{FG}};
 }
 .wrap {
   position: absolute;
@@ -59,14 +59,13 @@ body {
 .rule {
   width: 120px;
   height: 0;
-  border-top: 2px solid #8a1c14;
+  border-top: 2px solid #{{ACCENT}};
   margin: 70px 0 54px;
 }
 .title {
   font-size: 178px;
   line-height: .95;
   font-weight: 600;
-  color: #8a1c14;
   letter-spacing: -.005em;
 }
 .sub {
@@ -104,7 +103,7 @@ body {
   right: 0;
   font-size: 27px;
   letter-spacing: .06em;
-  color: #5a524a;
+  color: #{{ACCENT}};
   font-style: italic;
 }
 .ed {
@@ -117,7 +116,7 @@ body {
 }
 .orn {
   font-size: 40px;
-  color: #8a1c14;
+  color: #{{ACCENT}};
   margin: 0 .5em;
 }
 </style>
@@ -129,7 +128,7 @@ body {
   <div class="author">KARL MARX</div>
   <div class="rule"></div>
   <div class="title">Das Kapital</div>
-  <div class="sub">Kritik der politischen Oekonomie</div>
+  <div class="sub">{{SUB}}</div>
   <div class="vol">{{VOL}}</div>
   <div class="book">{{BOOK}}</div>
   {{ED}}

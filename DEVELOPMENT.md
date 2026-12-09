@@ -55,8 +55,11 @@ python3 tei2epub.py 1 "Marx - Das Kapital I (1867).epub"
 python3 tei2epub.py -e erstausgaben -v <variante> 2 out.epub
 ```
 
-Die eingecheckten Umschläge erzeugt `make covers` neu; das braucht Node.js und
-einmalig `cd tools && npm ci && npx playwright install chromium`.
+Die eingecheckten Umschläge erzeugt `make covers` neu, je Variante eines in den
+Farben und mit dem Untertitel der Schutzumschläge (`cover1.png`,
+`cover1-modern.png` …); eine EPUB-Variante nimmt ihr eigenes Bild, wenn es eines
+gibt. Das braucht Node.js und einmalig `cd tools && npm ci && npx playwright
+install chromium`.
 
 Schutzumschläge für den Druck bei Lulu (Leinen mit Schutzumschlag) erzeugt
 `make jackets [VARIANT=modern]` nach `make pdf` als

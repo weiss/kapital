@@ -105,6 +105,11 @@ SETOFF = re.compile(
 )
 
 
+# Ein Absatz, der mit Doppelpunkt eine abgesetzte Zeile einleitet, bleibt bei
+# ihr, wie vor einer abgesetzten TeX-Formel
+INTRO = re.compile(r'(:\}*)\n\n(?=' + SETOFF.pattern + ')')
+
+
 def lining_runs(body):
     # Abgesetzte Rechnungen stehen zeilenweise; erhält eine Zeile Versalziffern,
     # dann auch die übrigen Zeilen derselben Folge
@@ -1170,6 +1175,7 @@ class TeX:
                 lambda m: '\n\n\\' + m.group(2) + '{\\pbm' + m.group(1), body
             )
             body = lining_runs(body)
+            body = INTRO.sub(r'\1\n\n\\nobreak\n', body)
             here = set(re.findall(r'\\(?:pb|pbm|pbx|label)\{([^}]+)\}', body))
             body = re.sub(
                 r'\\hyperref\[([^\]]+)\]\{',

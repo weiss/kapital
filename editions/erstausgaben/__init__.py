@@ -1,5 +1,5 @@
 """Erstausgaben nach dem Deutschen Textarchiv: Bd. 1 (1867), Bd. 2 (1885), Bd. 3
-(1894, zwei Theile)."""
+(1894, zwei Teile)."""
 
 import re
 from pathlib import Path
@@ -326,7 +326,7 @@ K2 = {
     'br_levels': 3,
     'marks_after_stop': True,
     'table_dir': HERE / 'tables' / 'k2',
-    'toc_contents': 'Inhaltsverzeichniss (Erstausgabe)',
+    'toc_contents': 'Inhaltsverzeichnis (Erstausgabe)',
     'raw_fixes': [
         ('n="4)" xml:id="seg2pn_6_1"', 'n="38)" xml:id="seg2pn_6_1"'),
         ('n="4)" xml:id="seg2pn_6_2"', 'n="38)" xml:id="seg2pn_6_2"'),
@@ -539,8 +539,8 @@ K31 = {
     'br_levels': 3,
     'marks_after_stop': True,
     'table_dir': HERE / 'tables' / 'k31',
-    'part_label': ' im ersten Theil',
-    'toc_contents': 'Inhaltsverzeichniss des ersten Theils (Erstausgabe)',
+    'part_label': ' im ersten Teil',
+    'toc_contents': 'Inhaltsverzeichnis des ersten Teils (Erstausgabe)',
     'raw_fixes': [
         # Titelangabe im TEI-Kopf: Punkt wie auf dem Titelblatt
         (
@@ -648,9 +648,9 @@ K32 = {
     'br_levels': 3,
     'marks_after_stop': True,
     'table_dir': HERE / 'tables' / 'k32',
-    'part_label': ' im zweiten Theil',
-    'toc_title': 'Titel des zweiten Theils (Erstausgabe)',
-    'toc_contents': 'Inhaltsverzeichniss des zweiten Theils (Erstausgabe)',
+    'part_label': ' im zweiten Teil',
+    'toc_title': 'Titel des zweiten Teils (Erstausgabe)',
+    'toc_contents': 'Inhaltsverzeichnis des zweiten Teils (Erstausgabe)',
     'toc_skip': ('Drittes Buch', 'Fünfter Abschnitt'),
     'raw_fixes': [
         # Titelangabe im TEI-Kopf: Schreibung wie auf dem Titelblatt
@@ -703,7 +703,7 @@ VOL3 = {
         'Das Kapital. Kritik der politischen Oekonomie. Dritter Band (1894)'
     ),
     'description': (
-        'Erstausgabe des dritten Bandes in zwei Theilen (Hamburg: Meissner'
+        'Erstausgabe des dritten Bandes in zwei Teilen (Hamburg: Meissner'
         ' 1894, hrsg. von Friedrich Engels) in einem EPUB, nach der'
         ' TEI-Transkription des Deutschen Textarchivs; Orthographie des'
         ' Originals, verlinkte Fußnoten, Seitenzählung der Erstausgabe.'
@@ -714,17 +714,17 @@ VOL3 = {
         ' sowie Griechisches.'
     ),
     'pages_note': (
-        ' Da beide Theile eigene Seitenzählungen haben, tragen die Seitenzahlen'
+        ' Da beide Teile eigene Seitenzählungen haben, tragen die Seitenzahlen'
         ' die Präfixe „I/“ und „II/“.'
     ),
     'pages_note_pdf': (
         ' In dieser Notiz bezeichnen „I/“ und „II/“ vor einer Seitenzahl den'
-        ' ersten und zweiten Theil.'
+        ' ersten und zweiten Teil.'
     ),
     'corrections': [
         (
             'Die Korrekturen der Liste „Druckfehler“ vor dem'
-            ' Inhaltsverzeichniss des ersten Theils sind eingearbeitet,'
+            ' Inhaltsverzeichnis des ersten Teils sind eingearbeitet,'
             ' darunter die Überschrift des sechsundvierzigsten Kapitels (im'
             ' Druck „Achtundvierzigstes“) und der von Engels gestrichene Satz'
             ' auf S. I/182. Die Liste selbst ist wiedergegeben; die Angabe zu'
@@ -738,10 +738,10 @@ VOL3 = {
     ],
     'structure_epub': [
         (
-            'Die beiden Theile der Erstausgabe sind in einem Band vereinigt.'
-            ' Der fünfte Abschnitt, den die Theilung nach Kapitel XXVIII'
+            'Die beiden Teile der Erstausgabe sind in einem Band vereinigt.'
+            ' Der fünfte Abschnitt, den die Teilung nach Kapitel XXVIII'
             ' durchschneidet, erscheint im Inhaltsverzeichnis als ein'
-            ' Abschnitt; Titelblatt und Inhaltsverzeichniss des zweiten Theils'
+            ' Abschnitt; Titelblatt und Inhaltsverzeichnis des zweiten Teils'
             ' stehen an ihrer Stelle im Text.'
         ),
     ],

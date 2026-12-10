@@ -1258,6 +1258,9 @@ NBSP_RULES = [
     (re.compile(r'([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])(sh\.|d\.)'), '\\1\u00a0\\2'),
     (re.compile(r'\b(S|p|pp|Z|Nr|No|n|t|ch|Bd|Vol)\. (\d)'), '\\1.\u00a0\\2'),
     (re.compile(r'§\. (\d)'), '§.\u00a0\\1'),
+    # a Ware, x Gold; Ware A, Kapital I
+    (re.compile(r'(?<![\w.′])([a-z][′″]?) (?=[A-ZÄÖÜ][a-zäöüß])'), '\\1\u00a0'),
+    (re.compile(r'(?<=[a-zäöüß]) ([A-Z][′″]?)(?=[\s.,;:!?)]|$)'), '\u00a0\\1'),
 ]
 NARROW = re.compile(r'(?:\S|\u202f)*\u202f(?:\S|\u202f)*')
 # G', W'', m'n, kp': the print's apostrophes after a variable are primes (but

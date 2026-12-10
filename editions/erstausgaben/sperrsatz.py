@@ -6,10 +6,10 @@ and the emphasis often starts one letter early ("Wert<hi>hgrösse" for
 "Werth<hi>grösse"). Entries are raw_fixes.
 
 Digits and the signs = and + are mostly not spaced; digits() extends the
-emphasis over them where they stand between spaced words, give the
-quantity of a spaced commodity ("20 Ellen Leinwand") or close a spaced title
-within quotation marks ("Lond. 1821"). initials() does the same for
-initials before a spaced name, where spacing cannot be seen ("F. Engels").
+emphasis over them where they stand between spaced words, give the quantity of
+a spaced commodity ("20 Ellen Leinwand", "x Waare A") or close a spaced title
+within quotation marks ("Lond. 1821"). initials() does the same for initials
+before a spaced name, where spacing cannot be seen ("F. Engels").
 """
 
 import re
@@ -21,6 +21,7 @@ _GAP = re.compile(rf'</hi>(\.?{_SP}(?:{_TOK}{_SP})+){re.escape(H)}')
 _LEAD = re.compile(
     rf'(?<![\w.,;])(\d+) {re.escape(H)}(?=Ellen|Rock|Röcke|Pfd\.|Unzen)'
 )
+_SYM = re.compile(rf'(?<![\w.])([a-z]) {re.escape(H)}(\w+)</hi> ([A-Z])(?!\w)')
 _TAIL = re.compile(rf'</hi>(\.?{_SP}\d+[½¼¾⅓⅔]?\.?)(?=&#x201C;)')
 _TAILS = ('lbs. Garn, werth</hi> 30 sh.', 'Vertheurung von</hi> 20 %')
 
@@ -35,6 +36,7 @@ def digits(s):
     for t in _TAILS:
         s = s.replace(t, t.replace('</hi>', '') + '</hi>')
     s = _LEAD.sub(lambda m: H + m.group(1) + ' ', s)
+    s = _SYM.sub(lambda m: f'{H}{m[1]} {m[2]} {m[3]}</hi>', s)
     for rx, end in ((_GAP, ''), (_TAIL, '</hi>')):
         s = rx.sub(
             lambda m: m[1] + end if _spaced(m.string, m.start()) else m[0], s

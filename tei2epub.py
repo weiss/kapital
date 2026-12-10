@@ -1477,6 +1477,7 @@ def xhtml_doc(title, body_cls=None, css='../css/kapital.css'):
 
 
 BLOCK_LINES = ('c', 'et', 'right')
+SEC = re.compile(r'\s*§\.\s\d+\.\s')
 
 
 def is_calc(e):
@@ -1498,12 +1499,17 @@ def setoff(e):
     )
 
 
+def sec_title(e):
+    # „§. 1. …“ im Anhang zu Bd. 1: Zwischenüberschriften als Absatz
+    return e.tag == H + 'p' and SEC.match(''.join(e.itertext())) is not None
+
+
 def mark_intros(html):
     # wie INTRO in tei2tex: ein Absatz, der mit Doppelpunkt abgesetzte Zeilen
-    # einleitet, bleibt bei ihnen
+    # einleitet, bleibt bei ihnen, ebenso ein Paragraphentitel beim Text
     for p in html.iter(H + 'p'):
         nxt = p.getnext()
-        if (
+        if sec_title(p) or (
             nxt is not None
             and setoff(nxt)
             and ''.join(p.itertext()).rstrip().endswith(':')

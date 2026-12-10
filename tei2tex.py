@@ -165,6 +165,7 @@ class TeX:
         self.in_note = 0
         self.table_notes = None
         self.after_heading = False
+        self.after_sec = False
         self.chap = book.vol['parts'][0].get('br_levels', 2)
         self.split = len(book.vol['parts']) > 1
 
@@ -560,9 +561,13 @@ class TeX:
                 return r'\fitline{' + self.inl(b) + '}\n\n'
             plain_par = 'cont' not in k and 'verse' not in k
             first = plain_par and self.after_heading_take()
+            club = first or self.after_sec
+            self.after_sec = T.sec_title(b)
             par = self.flow_par(self.inl(b), indent=plain_par and not first)
-            if first:
-                return r'{\clubpenalty=10000 ' + par.rstrip() + '\\par}\n\n'
+            if club:
+                par = r'{\clubpenalty=10000 ' + par.rstrip() + '\\par}\n\n'
+            if self.after_sec:
+                par += '\\nobreak\n'
             return par
         if t in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
             return self.heading(b)

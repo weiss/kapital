@@ -1227,6 +1227,8 @@ class Converter:
 
 # ---------------------------------------------------------------- documents
 
+SYMBOL = r'(?:Pm|Ck|[A-Za-z])[′″]*[₀-₉]*'
+
 # U+202F marks a narrow space; wrap_narrow() turns it into a thin space inside
 # span.nobr
 NBSP_RULES = [
@@ -1261,6 +1263,11 @@ NBSP_RULES = [
     # a Ware, x Gold; Ware A, Kapital I
     (re.compile(r'(?<![\w.′])([a-z][′″]?) (?=[A-ZÄÖÜ][a-zäöüß])'), '\\1\u00a0'),
     (re.compile(r'(?<=[a-zäöüß]) ([A-Z][′″]?)(?=[\s.,;:!?)]|$)'), '\u00a0\\1'),
+    # G – W, W′ – G′, w – g, but not inside W – G – W
+    (
+        re.compile(rf'(?<![\w′.])(?<!– )({SYMBOL}) – (?={SYMBOL}(?!\w)(?! –))'),
+        '\\1\u00a0–\u00a0',
+    ),
 ]
 NARROW = re.compile(r'(?:\S|\u202f)*\u202f(?:\S|\u202f)*')
 # G', W'', m'n, kp': the print's apostrophes after a variable are primes (but
@@ -1359,11 +1366,11 @@ def tidy(root):
             v = getattr(e, attr)
             if v:
                 v = re.sub(r'[ \t\r\n]+', ' ', v)
-                for rx, rep in NBSP_RULES:
-                    v = rx.sub(rep, v)
                 v = PRIMES.sub(
                     lambda m: m.group(1) + PRIME_MARKS[len(m.group(2))], v
                 )
+                for rx, rep in NBSP_RULES:
+                    v = rx.sub(rep, v)
                 setattr(e, attr, v)
     for e in root.iter(H + 'span'):
         if e.get('class') == 'frac' and re.match(r' [%£℔]', e.tail or ''):

@@ -32,7 +32,7 @@ NOTICE = (
     ' schmale Leerzeichen die Tausender, auch wo der Druck sie nicht trennt'
     ' (50,47 statt 50.47, 307\u202f068\u202f898 statt 307,068,898,'
     ' 15\u202f000 statt 15000); wo der Druck nicht eindeutig ist, folgt die'
-    ' Lesart der MEGA. Wortformen und Satzbau sind unverändert'
+    ' Lesart der MEGA². Wortformen und Satzbau sind unverändert'
     ' (z. B. „andren“, „verschiedne“, „geschehn“, „ward“). Fremdsprachige Zitate,'
     ' Eigennamen und Titel bleiben in ihrer Schreibung, ebenso'
     ' frühneuhochdeutsche Zitate (Luther). Grundlage ist eine Wortliste aller'

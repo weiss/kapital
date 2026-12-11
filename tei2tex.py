@@ -891,6 +891,8 @@ class TeX:
                 + tg
                 + '}'
             )
+        if len(out) > 1 and out[-1].startswith(r'\tocline'):
+            out[-1] = r'\par\nobreak' + out[-1]
         return '\\begingroup\\small\n' + '\n'.join(out) + '\n\\endgroup\n\n'
 
     def heading(self, h):

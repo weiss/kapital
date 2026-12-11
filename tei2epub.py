@@ -471,6 +471,29 @@ def el(parent, tag, cls=None, **attrs):
 ASCII_SPACE = ' \t\n\r'
 
 
+GREEK = re.compile('[\u0370-\u03ff\u1f00-\u1fff]+')
+
+
+def greek_spans(root):
+    """Greek words in text of our own, as span.grc like those of the
+    print."""
+    for e in list(root.iter()):
+        for attr in ('text', 'tail'):
+            s = getattr(e, attr) or ''
+            parts = GREEK.split(s)
+            if len(parts) == 1:
+                continue
+            setattr(e, attr, parts[0])
+            parent = e if attr == 'text' else e.getparent()
+            at = 0 if attr == 'text' else parent.index(e) + 1
+            for word, rest in zip(GREEK.findall(s), parts[1:]):
+                g = etree.Element(H + 'span', {'class': 'grc', 'lang': 'grc'})
+                g.set(XML + 'lang', 'grc')
+                g.text, g.tail = word, rest
+                parent.insert(at, g)
+                at += 1
+
+
 def add_text(parent, s):
     if not s:
         return
@@ -2332,6 +2355,7 @@ class Book:
                 '.',
                 cls='contact',
             )
+        greek_spans(sec)
         self.finish(name, html, body)
 
 

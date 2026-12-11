@@ -1267,6 +1267,11 @@ NBSP_RULES = [
         '\\1,\u00a0',
     ),
     (re.compile(r'§\. (\d)'), '§.\u00a0\\1'),
+    # 2 Röcke, 20 Ellen, but not 29 246 Personen
+    (
+        re.compile(r'(?<![\d.,/\u202f])(\d{1,3}) (?=[A-ZÄÖÜ][a-zäöüß])'),
+        '\\1\u00a0',
+    ),
     # a Ware, x Gold; Ware A, Kapital I
     (re.compile(r'(?<![\w.′])([a-z][′″]?) (?=[A-ZÄÖÜ][a-zäöüß])'), '\\1\u00a0'),
     (re.compile(r'(?<=[a-zäöüß]) ([A-Z][′″]?)(?=[\s.,;:!?)]|$)'), '\u00a0\\1'),

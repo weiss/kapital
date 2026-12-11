@@ -17,7 +17,8 @@ jobs:
           sudo apt-get -qq update
           sudo apt-get -qq install python3-lxml \
             texlive-luatex texlive-latex-recommended texlive-xetex \
-            texlive-lang-german texlive-lang-greek
+            texlive-lang-german texlive-lang-greek texlive-lang-english \
+            texlive-lang-french texlive-lang-italian
       - name: Check out repository code
         uses: actions/checkout@v7
         with:

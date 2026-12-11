@@ -38,7 +38,8 @@ Debian/Ubuntu (`texlive-xetex` nur für das Paket `realscripts`):
 
 ```sh
 apt install texlive-luatex texlive-latex-recommended texlive-xetex \
-    texlive-lang-german texlive-lang-greek
+    texlive-lang-german texlive-lang-greek texlive-lang-english \
+    texlive-lang-french texlive-lang-italian
 ```
 
 `make pdf` bricht ab, wenn einer Schrift eine Glyphe fehlt, und schlägt fehl,
@@ -180,6 +181,10 @@ Was die editorische Notiz nur zusammenfasst:
   bleibt als Satzpunkt („ausbieten. … Wir“). Längere Folgen und solche vor einer
   Zahl sind Füllpunkte in Aufstellungen und bleiben, nur ohne Umbruch.
 - **Griechisch** steht aufrecht, auch wo der Druck es kursiv setzt.
+- **Fremdsprachen:** Englische, französische und italienische Zitate und
+  Quellenangaben erkennt `languages.py` an ihren Funktionswörtern; das DTA
+  markiert keine Sprachen. Sie tragen im EPUB `lang`, im PDF gelten ihre
+  Trennmuster (nur diese, ohne die französischen Abstände vor Satzzeichen).
 - **Formeln** (Bd. 1): Bögen über zusammengehörigen Gliedern wie im Druck statt
   Klammern, die Buchstaben c, v, m mit Klammer über den Beträgen.
 - **PDF:** 11 pt auf 13 pt Zeilenabstand, Fußnoten mit sieben Zeilen auf sechs

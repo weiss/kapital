@@ -76,6 +76,7 @@ def cls(e):
     return (e.get('class') or '').split()
 
 
+BABEL = {'en': 'british', 'fr': 'french', 'it': 'italian'}
 TOP_TYPES = 'lt'
 LINING = r'\addfontfeatures{Numbers=Lining}'
 calc = T.is_calc
@@ -247,6 +248,8 @@ class TeX:
             return self.inl(c)
         if 'grc' in k:
             return r'\grc{' + self.inl(c) + '}'
+        if c.get('lang') in BABEL:
+            return r'\fremd{' + BABEL[c.get('lang')] + '}{' + self.inl(c) + '}'
         if 'vf' in k:
             return r'\vfrac{' + c[0].text + '}{' + c[1].text + '}'
         if 'u' in k:

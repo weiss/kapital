@@ -13,7 +13,7 @@ EPOCH   := $(shell git log -1 --format=%ct 2>/dev/null)
 VERSION ?= $(shell git describe --tags --dirty 2>/dev/null)
 ED      := editions/$(EDITION)
 OPTS    := -e $(EDITION) $(foreach v,$(VARIANT),-v $(v))
-SOURCES := tei2epub.py tables.py kapital.css \
+SOURCES := tei2epub.py tables.py languages.py kapital.css \
            $(wildcard $(ED)/*.py) $(wildcard $(ED)/tables/*/*.txt) \
            $(wildcard variants/*.py) $(wildcard variants/*.json)
 DATEENV := $(if $(EPOCH),SOURCE_DATE_EPOCH=$(EPOCH)) \

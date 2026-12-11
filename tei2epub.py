@@ -15,6 +15,7 @@ from pathlib import Path
 
 from lxml import etree
 
+import languages
 import tables
 
 TEI = '{http://www.tei-c.org/ns/1.0}'
@@ -813,6 +814,10 @@ class Converter:
             self.noteref(c, out)
         elif tag == 'formula':
             self.formula(c, out)
+        elif tag == 'foreign':
+            e = el(out, 'span', lang=c.get(XML + 'lang'))
+            e.set(XML + 'lang', e.get('lang'))
+            self.inline(c, e, br)
         elif tag == 'choice':
             corr = c.find(TEI + 'corr')
             self.inline(corr if corr is not None else c, out, br)
@@ -1645,6 +1650,7 @@ class Book:
                 marks_after_stop(root)
             for variant in vol.get('variants', ()):
                 variant.transform(root, part)
+            languages.mark(root)
             annotate_pages(root)
             part['root'] = root
             part['header'] = root.find(TEI + 'teiHeader')

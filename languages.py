@@ -68,7 +68,7 @@ def language(text, share):
 
 def passages(text, words, flags):
     """(start, end, language) of quotations and of runs of foreign words; an
-    aside in parentheses within a quotation counts on its own."""
+    aside in parentheses or brackets within a quotation counts on its own."""
     out, quoted = [], [False] * len(words)
 
     def judge(a, b, gaps=()):
@@ -89,7 +89,7 @@ def passages(text, words, flags):
     for m in QUOTE.finditer(text):
         asides = [
             (m.start() + p.start(), m.start() + p.end())
-            for p in re.finditer(r'\([^()]*\)', m.group(0))
+            for p in re.finditer(r'\([^()]*\)|\[[^][]*\]', m.group(0))
         ]
         lang, idx = judge(m.start(), m.end(), asides)
         for i, (x, y) in enumerate(words):
@@ -115,7 +115,9 @@ def passages(text, words, flags):
             j + 1 < len(words)
             and flags[j + 1]
             and not quoted[j + 1]
-            and not re.search(r'[„“():;]', text[words[j][1] : words[j + 1][0]])
+            and not re.search(
+                r'[„“()[\]:;]', text[words[j][1] : words[j + 1][0]]
+            )
         ):
             j += 1
         k = j
@@ -147,7 +149,7 @@ def passages(text, words, flags):
 def joins(gap):
     """Whether two passages in the same language belong together across the
     words between them, as in an unquoted extract."""
-    if re.search('[„“()äöüßÄÖÜ]', gap):
+    if re.search(r'[„“()[\]äöüßÄÖÜ]', gap):
         return gap == '' or gap.isspace()
     words = [w.lower() for w in re.findall(r'[^\W\d_]+', gap)]
     others = set().union(*(v for k, v in FUNCTION.items() if k != 'de'))

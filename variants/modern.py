@@ -934,6 +934,8 @@ def rep_long(m):
 
 
 def transform(root, part):
+    import languages  # which imports this module
+
     _log.clear()
     for b in blocks(root):
         segs = segments(b)
@@ -947,6 +949,10 @@ def transform(root, part):
             pos += len(t)
         flags = foreign_flags(words)
         historic_quotes(joined, offsets, flags)
+        for start, end, _ in languages.passages(joined, offsets, flags):
+            for i, (x, y) in enumerate(offsets):
+                if start <= x and y <= end:
+                    flags[i] = True
         k, foreign = 0, set()
         for (e, a), t in zip(segs, texts):
             n = len(WORD.findall(t))

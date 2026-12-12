@@ -140,7 +140,7 @@ def trim_lines(root):
             br.tail = br.tail.lstrip()
     for sp in root.iter(H + 'span'):
         if (sp.get('class') or '').startswith('rek') and sp.tail:
-            sp.tail = re.sub('^ ([+=—-]) ', '\u00a0\\1 \u00a0', sp.tail)
+            sp.tail = re.sub('^ ([+=—-]) ', '\u00a0\\1\u00a0', sp.tail)
     for sp in root.iter(H + 'span'):
         if sp.get('class') in BLOCK_LINES:
             if sp.text:

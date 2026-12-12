@@ -23,8 +23,6 @@ VOLATILE = {
         rf'(?m)^(){STAMP}(?=\.\\par\}}$)',
         rf'(\\raggedleft\\itshape [^\n]*?){STAMP}(?=\\par\}})',
     ],
-    # functions as replacements in the log of a variant
-    '.tsv': [r'(<function \S+ at )0x[0-9a-f]+'],
 }
 
 
@@ -47,7 +45,7 @@ def load(root):
             out[rel] = '\n'.join(z.namelist())
             for name in z.namelist():
                 out[f'{rel}/{name}'] = normalize(name, z.read(name))
-    for pattern in ('*/tex/kapital-*.tex', '*-changes-*.tsv'):
+    for pattern in ('*/tex/kapital-*.tex', '*/*-changes-*.tsv'):
         for path in sorted(root.glob(pattern)):
             rel = str(path.relative_to(root))
             out[rel] = normalize(rel, path.read_bytes())

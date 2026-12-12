@@ -303,8 +303,7 @@ class Part:
         map_text(text, ellipses)
         if config.get('marks_after_stop'):
             marks_after_stop(root)
-        for variant in variants:
-            variant.transform(root, config)
+        self.changes = {v.NAME: v.transform(root, config) for v in variants}
         languages.mark(root)
         annotate_pages(root)
         self.root = root

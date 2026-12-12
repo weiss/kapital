@@ -281,7 +281,8 @@ NAME = 'modern'
 NOTICE = 'Orthographie …'
 
 
-# TEI-Baum nach Notenzusammenführung und Silbentrennung
+# TEI-Baum nach Notenzusammenführung und Silbentrennung; optional das Protokoll
+# der Änderungen zurückgeben: {(alt, neu): Anzahl}
 def transform(root, part):
     ...
 
@@ -362,5 +363,5 @@ Wortformen und Satzbau bleiben („andren“, „verschiedne“, „geschehn“)
     Wörter um es herum auf der Fremdwortliste steht.
   - Frühneuhochdeutsche Zitate (Luther), erkannt an typischen Wortformen
     innerhalb von „…“.
-- **Protokoll:** Jeder Build schreibt alle Änderungen nach
-  `build/modern-changes-<teil>.tsv`.
+- **Protokoll:** Der Bau der EPUBs schreibt alle Änderungen nach
+  `modern-changes-<teil>.tsv` im Ausgabeverzeichnis.

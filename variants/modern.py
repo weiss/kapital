@@ -10,7 +10,6 @@ Grunde → zugrunde).
 
 import re
 from collections import Counter
-from pathlib import Path
 
 from tei2book import languages
 from tei2book.dom import TEI
@@ -38,7 +37,6 @@ NOTICE = (
     ' Formen der drei Bände mit Einzelentscheidungen.'
 )
 
-HERE = Path(__file__).resolve().parent
 MAP = {k: v[0] for k, v in TABLE['map'].items()}
 MASS_DAT = re.compile(
     r'(?:em|im|^demselben|^denselben|^selben|^gesellschaftlicher)$'
@@ -724,8 +722,12 @@ def apply_phrases(s):
     for rx, r in PHRASES:
         s2 = rx.sub(r, s)
         if s2 != s:
-            if r is not _spot:
-                _log[(rx.pattern, str(r))] += 1
+            if not callable(r):
+                _log[(rx.pattern, r)] += 1
+            elif r is not _spot:
+                for m in rx.finditer(s):
+                    if r(m) != m.group():
+                        _log[(m.group(), r(m))] += 1
             s = s2
     return s
 
@@ -838,6 +840,7 @@ def rep_long(m):
 
 
 def transform(root, part):
+    """Modernize the text; returns the changes as {(old, new): count}."""
     _log.clear()
     for b in blocks(root):
         segs = segments(b)
@@ -872,13 +875,7 @@ def transform(root, part):
             if new != t:
                 setattr(e, a, new)
         phrases_across_lines(segs, foreign)
-    log = HERE.parent / 'build' / f'modern-changes-{part["key"]}.tsv'
-    log.parent.mkdir(exist_ok=True)
-    with open(log, 'w', encoding='utf-8') as f:
-        for (old, new), n in sorted(
-            _log.items(), key=lambda kv: (-kv[1], kv[0])
-        ):
-            f.write(f'{n}\t{old}\t{new}\n')
+    return _log.copy()
 
 
 def _notice(s, quotes=False):

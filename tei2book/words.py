@@ -47,6 +47,8 @@ BLOCKS = {
     )
 }
 BREAKS = {TEI + 'lb', TEI + 'pb'}
+# letters for use in a character class
+LETTER = "A-Za-zÄÖÜäöüßÀ-ÖØ-öø-ÿ\u0370-\u03ff\u1f00-\u1fff"
 WORD = re.compile(
     r"[A-Za-zÄÖÜäöüßàâçéèêëîïôûùœæ]+(?:[’']s(?![A-Za-zÄÖÜäöüß]))?"
 )

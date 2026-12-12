@@ -116,8 +116,9 @@ ist, wo erst der Gedankengang ein anderes Wort oder Zeichen verlangt.
 ```
 tei2epub.py              Konverter TEI → EPUB (allgemein, ohne Banddaten)
 tei2tex.py               LaTeX aus dem XHTML-Zwischenstand von tei2epub.py
-tables.py                abgeschriebene Tabellen: Textnotation → TEI
 tei2book/                gemeinsame Module
+  source.py              TEI lesen: Korrekturen, Silbentrennung, Tabellen
+  tables.py              abgeschriebene Tabellen: Textnotation → TEI
   dom.py                 Namensräume und Helfer für TEI- und XHTML-Bäume
   words.py               Textblöcke, ihre Wörter, Fremdwörter darunter
   languages.py           englische, französische, italienische Stellen

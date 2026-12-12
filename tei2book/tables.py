@@ -20,7 +20,7 @@ import re
 
 from lxml import etree
 
-from tei2book.dom import TEI, TEI_NS
+from .dom import TEI, TEI_NS
 
 VULGAR = {
     '1/2': '½',

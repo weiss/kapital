@@ -5,8 +5,8 @@ import re
 
 from lxml import etree
 
-from tei2book.dom import TEI, XML
-from variants.modern import BLOCKS, WORD, blocks, foreign_flags, segments
+from .dom import TEI, XML
+from .words import BLOCKS, WORD, blocks, foreign_flags, segments
 
 FUNCTION = {
     'en': set(

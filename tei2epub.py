@@ -15,8 +15,8 @@ from pathlib import Path
 
 from lxml import etree
 
-import languages
 import tables
+from tei2book import languages
 from tei2book.dom import (
     ASCII_SPACE,
     EPT,

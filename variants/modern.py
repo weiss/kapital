@@ -2,22 +2,19 @@
 (Marx' wording unchanged).
 
 The word table (modern_map.json) comes from tools/mk_modern_map.py and
-modern_overrides.py. Passages in other languages are left alone: a word counts
-as foreign context when most of the words around it are foreign (list in
-modern_map.json); a word also common in another language (Oct, Commission)
-and an English possessive also when the words next to it are foreign. Words
-the table knows as German only (not "foreign?") stay German, short ones (mass)
-unless next to a foreign word. A few rewrites depend on context (Masse/Maße,
-so lange/solange) or span several words (u. s. w. → usw., zu Grunde →
-zugrunde).
+modern_overrides.py. Foreign words (tei2book/words.py) and passages
+(tei2book/languages.py) are left alone. A few rewrites depend on context
+(Masse/Maße, so lange/solange) or span several words (u. s. w. → usw., zu
+Grunde → zugrunde).
 """
 
-import json
 import re
 from collections import Counter
 from pathlib import Path
 
+from tei2book import languages
 from tei2book.dom import TEI
+from tei2book.words import BREAKS, TABLE, WORD, blocks, foreign_flags, segments
 
 from .modern_spots import COMMAS, EDGES, KEEP, SPELLINGS, THOUSANDS
 
@@ -42,40 +39,7 @@ NOTICE = (
 )
 
 HERE = Path(__file__).resolve().parent
-_DATA = json.load(open(HERE / 'modern_map.json', encoding='utf-8'))
-MAP = {k: v[0] for k, v in _DATA['map'].items()}
-FOREIGN = set(_DATA['foreign'])
-AMBIGUOUS = {
-    k for k, v in _DATA['map'].items() if v[1] == 'foreign?' or k in FOREIGN
-}
-GERMAN = {
-    k for k, v in _DATA['map'].items() if v[1] in ('sz', 'word', 'compound')
-} - FOREIGN
-ORDINAL = {'st', 'nd', 'rd', 'th'}
-BLOCKS = {
-    TEI + t
-    for t in (
-        'p',
-        'note',
-        'head',
-        'item',
-        'cell',
-        'l',
-        'titlePart',
-        'docImprint',
-        'byline',
-        'docAuthor',
-        'trailer',
-        'quote',
-        'bibl',
-        'fw',
-        'label',
-    )
-}
-BREAKS = {TEI + 'lb', TEI + 'pb'}
-WORD = re.compile(
-    r"[A-Za-zÄÖÜäöüßàâçéèêëîïôûùœæ]+(?:[’']s(?![A-Za-zÄÖÜäöüß]))?"
-)
+MAP = {k: v[0] for k, v in TABLE['map'].items()}
 MASS_DAT = re.compile(
     r'(?:em|im|^demselben|^denselben|^selben|^gesellschaftlicher)$'
 )
@@ -697,67 +661,6 @@ def lower_pronouns(s, at=None):
 _log = Counter()
 
 
-def blocks(root):
-    text = root.find(TEI + 'text')
-    for e in text.iter():
-        if isinstance(e.tag, str) and e.tag in BLOCKS:
-            yield e
-
-
-def segments(block):
-    """(element, 'text'|'tail') pairs of a block in reading order, without
-    nested blocks' content."""
-    out = []
-
-    def walk(e, top):
-        if e.text:
-            out.append((e, 'text'))
-        for c in e:
-            if isinstance(c.tag, str) and c.tag in BLOCKS:
-                pass
-            elif isinstance(c.tag, str):
-                walk(c, False)
-            if c.tail:
-                out.append((c, 'tail'))
-
-    walk(block, True)
-    return out
-
-
-def is_foreign(w):
-    return len(w) > 1 and (w in FOREIGN or re.split("[’']", w)[0] in FOREIGN)
-
-
-def foreign_flags(words):
-    flags = []
-    for i, w in enumerate(words):
-        win = [x for x in words[max(0, i - 3) : i + 4] if len(x) > 1]
-        f = sum(1 for x in win if is_foreign(x))
-        flag = f * 2 > len(win)
-        if flag and w in GERMAN:
-            near = words[max(0, i - 1) : i] + words[i + 1 : i + 2]
-            flag = len(w) < 6 and any(is_foreign(x) for x in near)
-        flags.append(flag)
-    for i, w in enumerate(words):
-        if flags[i]:
-            continue
-        before, after = words[max(0, i - 2) : i], words[i + 1 : i + 3]
-        if w in AMBIGUOUS:
-            flags[i] = bool(
-                before[-1:]
-                and before[-1] in ORDINAL
-                or any(
-                    len(side) == 2 and all(is_foreign(x) for x in side)
-                    for side in (before, after)
-                )
-                or w == 'that'
-                and any(is_foreign(x) for x in after)
-            )
-        elif re.search("[’']s$", w) and is_foreign(w):
-            flags[i] = any(is_foreign(x) for x in after)
-    return flags
-
-
 def map_word(w, prev, foreign, prev2=''):
     if foreign:
         return w
@@ -935,8 +838,6 @@ def rep_long(m):
 
 
 def transform(root, part):
-    import languages  # which imports this module
-
     _log.clear()
     for b in blocks(root):
         segs = segments(b)

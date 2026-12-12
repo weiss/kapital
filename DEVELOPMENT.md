@@ -117,9 +117,10 @@ ist, wo erst der Gedankengang ein anderes Wort oder Zeichen verlangt.
 tei2epub.py              Konverter TEI → EPUB (allgemein, ohne Banddaten)
 tei2tex.py               LaTeX aus dem XHTML-Zwischenstand von tei2epub.py
 tables.py                abgeschriebene Tabellen: Textnotation → TEI
-languages.py             englische, französische, italienische Stellen
 tei2book/                gemeinsame Module
   dom.py                 Namensräume und Helfer für TEI- und XHTML-Bäume
+  words.py               Textblöcke, ihre Wörter, Fremdwörter darunter
+  languages.py           englische, französische, italienische Stellen
 kapital.css              Stylesheet aller Bände
 latex/praeambel.tex      Präambel der PDFs
 latex/fonts/             Crimson Pro (variabel) und Gentium Book, SIL OFL
@@ -198,8 +199,8 @@ Was die editorische Notiz nur zusammenfasst:
   Zahl sind Füllpunkte in Aufstellungen und bleiben, nur ohne Umbruch.
 - **Griechisch** steht aufrecht, auch wo der Druck es kursiv setzt.
 - **Fremdsprachen:** Englische, französische und italienische Zitate und
-  Quellenangaben erkennt `languages.py` an ihren Funktionswörtern; das DTA
-  markiert keine Sprachen. Sie tragen im EPUB `lang`, im PDF gelten ihre
+  Quellenangaben erkennt `tei2book/languages.py` an ihren Funktionswörtern; das
+  DTA markiert keine Sprachen. Sie tragen im EPUB `lang`, im PDF gelten ihre
   Trennmuster (nur diese, ohne die französischen Abstände vor Satzzeichen).
 - **Formeln** (Bd. 1): Bögen über zusammengehörigen Gliedern wie im Druck statt
   Klammern, die Buchstaben c, v, m mit Klammer über den Beträgen.

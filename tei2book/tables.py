@@ -121,8 +121,10 @@ def column_types(body, n):
     return types
 
 
-def table(lines):
-    types, rows, head, rule = None, [], 0, False
+def read_lines(lines):
+    """Column types (or None), rows of cells, the rules before each row and
+    the number of rows in the head."""
+    types, rows, rules, head, rule = None, [], [], 0, False
     for line in lines:
         if line.startswith('@ '):
             types = line[2:].split()
@@ -131,63 +133,84 @@ def table(lines):
         elif set(line) == {'-'}:
             rule = True
         else:
-            rows.append(([c.strip() for c in line.split('|')], rule))
+            rows.append([c.strip() for c in line.split('|')])
+            rules.append(rule)
             rule = False
-    n = max(len(cells) for cells, _ in rows)
+    n = max(map(len, rows))
     grid = [
         (
             [cells[0][3:]] + ['<'] * (n - 1)
             if cells[0].startswith(':: ')
             else cells + [''] * (n - len(cells))
         )
-        for cells, _ in rows
+        for cells in rows
     ]
+    return types, grid, rules, head
+
+
+def take_corrections(grid):
+    """Remove the readings of the print from the cells: {(row, column):
+    (reading, correction)}."""
     sic = {}
     for i, cells in enumerate(grid):
         for j, c in enumerate(cells):
             m = SIC.search(c)
             if m:
-                sic[i, j], cells[j] = (m.group(1), c[: m.start()]), c[
-                    : m.start()
-                ]
-    types = types or column_types(grid[head:], n)
+                cells[j] = c[: m.start()]
+                sic[i, j] = m.group(1), cells[j]
+    return sic
+
+
+def align_columns(types, rows):
     for j, t in enumerate(types):
+        if t not in ('n', 'm'):
+            continue
+        column = [cells[j] for cells in rows]
         if t == 'n':
-            col = align([grid[i][j] for i in range(head, len(grid))])
-            for i, c in enumerate(col):
-                grid[head + i][j] = c
-        elif t == 'm':
-            lead = {
-                i: re.match(r'\d+', grid[i][j]) for i in range(head, len(grid))
-            }
-            most = max([len(m.group()) for m in lead.values() if m] or [0])
-            for i, m in lead.items():
-                if m:
-                    grid[i][j] = FIG * (most - len(m.group())) + grid[i][j]
+            column = align(column)
+        else:
+            lead = [re.match(r'\d*', c).end() for c in column]
+            most = max(lead, default=0)
+            column = [
+                FIG * (most - n) + c if n else c for n, c in zip(lead, column)
+            ]
+        for cells, c in zip(rows, column):
+            cells[j] = c
+
+
+def tei_cell(content, sic):
+    inner = fractions(content).replace(' %', '\u202f%')
+    if sic:
+        inner = (
+            f'<choice><sic>{fractions(sic[0])}</sic>'
+            f'<corr>{inner}</corr></choice>'
+        )
+    cell = etree.fromstring(f'<cell xmlns="{TEI_NS}">{inner}</cell>')
+    if sic:
+        cell.set('_sic', plain(sic[0]))
+        cell.set('_corr', plain(sic[1]))
+    return cell
+
+
+def table(lines):
+    types, grid, rules, head = read_lines(lines)
+    sic = take_corrections(grid)
+    types = types or column_types(grid[head:], len(grid[0]))
+    align_columns(types, grid[head:])
     tab = etree.Element(TEI + 'table', _cols=' '.join(types))
     for i, cells in enumerate(grid):
         row = etree.SubElement(tab, TEI + 'row')
         if i < head:
             row.set('role', 'label')
-        if rows[i][1]:
+        if rules[i]:
             row.set('_rule', '1')
         for j, c in enumerate(cells):
             if c in ('<', '^'):
                 continue
-            inner = fractions(c).replace(' %', '\u202f%')
-            if (i, j) in sic:
-                inner = (
-                    f'<choice><sic>{fractions(sic[i, j][0])}</sic>'
-                    f'<corr>{inner}</corr></choice>'
-                )
-            cell = etree.fromstring(f'<cell xmlns="{TEI_NS}">{inner}</cell>')
-            if (i, j) in sic:
-                cell.set('_sic', plain(sic[i, j][0]))
-                cell.set('_corr', plain(sic[i, j][1]))
-            span = 1
-            while j + span < n and cells[j + span] == '<':
+            cell = tei_cell(c, sic.get((i, j)))
+            span = down = 1
+            while cells[j + span : j + span + 1] == ['<']:
                 span += 1
-            down = 1
             while i + down < len(grid) and grid[i + down][j] == '^':
                 down += 1
             if span > 1:

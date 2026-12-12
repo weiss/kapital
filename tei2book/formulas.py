@@ -98,93 +98,88 @@ def braced(rows, body, parent, roman):
             bar(row, 'dn')
 
 
-def render_tex(src, parent, roman=False):
-    i, buf = 0, ''
+# commands with the number of their arguments
+ARGUMENTS = {
+    'frac': 2,
+    'mathrm': 1,
+    'bcases': 1,
+    'rows': 1,
+    'braced': 2,
+    'lab': 2,
+    'nt': 2,
+    'ov': 1,
+    'br': 1,
+}
+COMMAND = re.compile(
+    r'\\(?:(ldots|begin\{cases\})'
+    r'|(frac|mathrm|bcases|rows|braced|lab|nt|ov|br(?!ace)))'
+)
 
-    def flush():
-        nonlocal buf
-        if buf:
-            tex_text(parent, buf, roman)
-            buf = ''
 
-    while i < len(src):
-        if src.startswith('\\frac', i):
-            flush()
-            a, i = read_arg(src, i + 5)
-            b, i = read_arg(src, i)
-            fr = el(parent, 'span', 'frac')
-            render_tex(a.strip(), el(fr, 'span', 'num'), roman)
-            el(fr, 'span', 'fs').text = '/'
-            render_tex(b.strip(), el(fr, 'span', 'den'), roman)
-        elif src.startswith('\\mathrm', i):
-            flush()
-            a, i = read_arg(src, i + 7)
-            render_tex(a.strip(), parent, True)
-        elif src.startswith('\\ldots', i):
-            flush()
-            add_text(parent, '…')
-            i += 6
-        elif src.startswith('\\begin{cases}', i):
-            flush()
-            end = src.index('\\end{cases}', i)
-            rows = split_top(src[i + 13 : end], '\\\\')
-            box = el(parent, 'span', 'cases')
-            for r in rows:
-                render_tex(r.strip(), el(box, 'span', 'row'), roman)
-            i = end + 11
-        elif src.startswith('\\bcases', i) or src.startswith('\\rows', i):
-            flush()
-            kind = 'cases bb' if src.startswith('\\bcases', i) else 'cases nb'
-            a, i = read_arg(src, i + (7 if kind == 'cases bb' else 5))
-            box = el(parent, 'span', kind)
-            for r in split_top(a, '\\\\'):
-                render_tex(r.strip(), el(box, 'span', 'row'), roman)
-        elif src.startswith('\\braced', i):
-            flush()
-            a, i = read_arg(src, i + 7)
-            b, i = read_arg(src, i)
-            braced(a, b, parent, roman)
-        elif src.startswith('\\lab', i):
-            flush()
-            a, i = read_arg(src, i + 4)
-            b, i = read_arg(src, i)
-            box = el(parent, 'span', 'lab')
-            el(box, 'span', 'lt').text = a
+def render_rows(rows, parent, cls, roman):
+    box = el(parent, 'span', cls)
+    for r in rows:
+        render_tex(r.strip(), el(box, 'span', 'row'), roman)
+
+
+def render_command(name, args, parent, roman):
+    if name == 'frac':
+        fr = el(parent, 'span', 'frac')
+        render_tex(args[0].strip(), el(fr, 'span', 'num'), roman)
+        el(fr, 'span', 'fs').text = '/'
+        render_tex(args[1].strip(), el(fr, 'span', 'den'), roman)
+    elif name == 'mathrm':
+        render_tex(args[0].strip(), parent, True)
+    elif name == 'braced':
+        braced(*args, parent, roman)
+    elif name == 'ov':
+        render_tex(args[0], el(parent, 'span', 'ov'), roman)
+    elif name in ('lab', 'nt'):
+        box = el(parent, 'span', 'lab' if name == 'lab' else 'lab nt')
+        el(box, 'span', 'lt').text = args[0]
+        if name == 'lab':
             el(box, 'span', 'lbr').text = '\u00a0'
-            render_tex(b, el(box, 'span', 'ln'), roman)
-        elif src.startswith('\\nt', i):
-            flush()
-            a, i = read_arg(src, i + 3)
-            b, i = read_arg(src, i)
-            box = el(parent, 'span', 'lab nt')
-            el(box, 'span', 'lt').text = a
-            render_tex(b, el(box, 'span', 'ln'), roman)
-        elif src.startswith('\\ov', i):
-            flush()
-            a, i = read_arg(src, i + 3)
-            render_tex(a, el(parent, 'span', 'ov'), roman)
-        elif src.startswith('\\br', i) and not src.startswith('\\brace', i):
-            flush()
-            a, i = read_arg(src, i + 3)
-            box = el(parent, 'span', 'stack')
-            for r in split_top(a, '\\\\'):
-                render_tex(r.strip(), el(box, 'span', 'row'), roman)
-        elif src[i] == '{':
-            flush()
-            g, i = read_group(src, i)
-            parts = split_top(g, '\\atop')
-            if len(parts) == 2:
-                box = el(parent, 'span', 'stack')
-                for r in parts:
-                    render_tex(r.strip(), el(box, 'span', 'row'), roman)
-            else:
-                render_tex(g, parent, roman)
-        elif src[i] in '_^':
-            flush()
-            tag = 'sub' if src[i] == '_' else 'sup'
-            a, i = read_arg(src, i + 1)
-            render_tex(a, el(parent, tag), roman)
-        else:
-            buf += src[i]
+        render_tex(args[1], el(box, 'span', 'ln'), roman)
+    else:
+        cls = {'bcases': 'cases bb', 'rows': 'cases nb', 'br': 'stack'}[name]
+        render_rows(split_top(args[0], '\\\\'), parent, cls, roman)
+
+
+def render_tex(src, parent, roman=False):
+    i, text = 0, ''
+    while i < len(src):
+        m = COMMAND.match(src, i)
+        if not m and src[i] not in '{_^':
+            text += src[i]
             i += 1
-    flush()
+            continue
+        if text:
+            tex_text(parent, text, roman)
+            text = ''
+        if m and m[2]:
+            args, i = [], m.end()
+            for _ in range(ARGUMENTS[m[2]]):
+                arg, i = read_arg(src, i)
+                args.append(arg)
+            render_command(m[2], args, parent, roman)
+        elif m and m[1] == 'ldots':
+            add_text(parent, '…')
+            i = m.end()
+        elif m:
+            end = src.index('\\end{cases}', i)
+            rows = split_top(src[m.end() : end], '\\\\')
+            render_rows(rows, parent, 'cases', roman)
+            i = end + len('\\end{cases}')
+        elif src[i] == '{':
+            group, i = read_group(src, i)
+            parts = split_top(group, '\\atop')
+            if len(parts) == 2:
+                render_rows(parts, parent, 'stack', roman)
+            else:
+                render_tex(group, parent, roman)
+        else:
+            tag = 'sub' if src[i] == '_' else 'sup'
+            arg, i = read_arg(src, i + 1)
+            render_tex(arg, el(parent, tag), roman)
+    if text:
+        tex_text(parent, text, roman)

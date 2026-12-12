@@ -34,6 +34,20 @@ def remove_keep_tail(e):
     parent.remove(e)
 
 
+def xhtml_doc(title, body_cls=None, css='../css/kapital.css'):
+    html = etree.Element(H + 'html', nsmap={None: XHTML_NS, 'epub': OPS_NS})
+    html.set('lang', 'de')
+    html.set(XML + 'lang', 'de')
+    head = el(html, 'head')
+    el(head, 'meta', charset='utf-8')
+    el(head, 'title').text = title
+    el(head, 'link', rel='stylesheet', type='text/css', href=css)
+    body = el(html, 'body')
+    if body_cls:
+        body.set('class', body_cls)
+    return html, body
+
+
 def el(parent, tag, cls=None, **attrs):
     e = etree.SubElement(parent, H + tag)
     if cls:

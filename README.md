@@ -33,24 +33,25 @@ Transkriptionen des [Deutschen Textarchivs](https://www.deutschestextarchiv.de/)
 
 ## Über die Ausgabe
 
-- **Text:** Wortlaut der Erstausgaben. Berichtigt sind nur offensichtliche
-  Fehler: nach den Druckfehlerlisten der Erstausgaben (Band 1 und 3), einem
-  Abgleich aller Bände mit der Marx-Engels-Gesamtausgabe (MEGA², Bände II/5,
-  II/13 und II/15) und eigener Durchsicht.
 - **Originalschreibung:** Orthographie und Zeichensetzung wie in der
   Erstausgabe.
 - **Heutige Rechtschreibung:** Orthographie, Getrennt- und Zusammenschreibung
   sowie Kommas nach den heutigen Regeln. Marx' Wortformen und Satzbau bleiben
   („andren“, „verschiedne“, „geschehn“).
+- **Text:** Wortlaut der Erstausgaben. Berichtigt sind nur offensichtliche
+  Fehler: nach den Druckfehlerlisten der Erstausgaben (Band 1 und 3), einem
+  Abgleich aller Bände mit der Marx-Engels-Gesamtausgabe (MEGA², Bände II/5,
+  II/13 und II/15) und eigener Durchsicht.
 - **Formeln, Tabellen und Schemata**, die in den Transkriptionen fehlen, sind
-  nach dem Faksimile ergänzt, als Text und nicht als Bild.
+  nach dem Faksimile ergänzt.
 - **Fußnoten** behalten ihre ursprüngliche Zählung. Im EPUB sind sie verlinkt,
   im PDF stehen sie am Seitenende.
 - **Seitenzahlen der Erstausgabe** sind erhalten, zum Zitieren und Nachschlagen:
   im PDF am Rand, im EPUB als Seitenliste, sofern der Reader sie anzeigt.
 - **PDF:** 14 × 21,6 cm (5,5″ × 8,5″), gesetzt in Crimson Pro, Griechisch in
-  Gentium Book. Band 1 ist nach dem dritten Kapitel in zwei Teile geteilt, mit
-  durchlaufender Seitenzählung, Band 3 wie in der Erstausgabe.
+  Gentium Book. Band 1 und 3 sind in je zwei Teile geteilt: Band 1 nach dem
+  dritten Kapitel, mit durchlaufender Seitenzählung, Band 3 wie in der
+  Erstausgabe.
 
 Am Ende jedes Bandes nennt eine editorische Notiz die Quelle und alle Eingriffe.
 Die Regeln dahinter stehen ausführlich in [EDITORIAL.md](EDITORIAL.md).
@@ -92,10 +93,12 @@ Wie sich die Dateien selbst bauen, ändern und erweitern lassen, beschreibt
   [Deutsches Textarchiv](https://www.deutschestextarchiv.de/),
   Berlin-Brandenburgische Akademie der Wissenschaften; Bearbeitung Holger Weiß.
   Die editorische Notiz jedes Bandes nennt die Quelle und alle Eingriffe.
-- **Code** (Konverter, Stylesheet, Makefile, `latex/praeambel.tex`, `tools/`,
-  `variants/`, `experiments/`, die `*.py` und `words.json` unter `editions/`):
-  [MIT](LICENSE). Textauszüge aus den Transkriptionen in diesen Dateien
-  (Korrekturen, ergänzte Fußnoten) stehen wie diese unter CC BY-SA 4.0.
+- **Code und alles Übrige** (Konverter `tei2book/`, Stylesheet, Makefile,
+  `latex/` außer den Schriften, `tools/`, `variants/`, `experiments/`, die
+  `*.py` und `words.json` unter `editions/`): [MIT](LICENSE). Text aus den
+  Bänden in diesen Dateien (Korrekturen, nachgetragene Fußnoten, Stellen und
+  Wortformen für Verweise und heutige Schreibung) steht wie die Ausgaben unter
+  CC BY-SA 4.0.
 - **Schriften** unter `latex/fonts/`:
   [SIL Open Font License 1.1](https://openfontlicense.org), Copyright der
   jeweiligen Projekte, siehe `OFL-CrimsonPro.txt` und `OFL-Gentium.txt` dort.

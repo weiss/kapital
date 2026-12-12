@@ -189,6 +189,8 @@ Auf Bandebene:
   `publisher` usw.; `original` nennt die Druckvorlage („Erstausgabe“).
 - `patterns`: reguläre Ausdrücke, an denen der Konverter Bücher, Anhänge und
   Zwischenüberschriften der Vorlage erkennt.
+- `typography`: Zeichen, Einheiten und mehrbuchstabige Variable für die Regeln
+  in `tei2book/typography.py`; `upright`: Zeichen, die der Druck kursiv setzt.
 - `corrections`, `structure` (dazu `structure_epub`, `structure_pdf`),
   `factual_note`, `emphasis_note` und `pages_note` (dazu `pages_note_pdf`),
   `footnote_note` für die Abschnitte der Notiz.

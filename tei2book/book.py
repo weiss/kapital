@@ -12,7 +12,7 @@ from .convert import Converter, link_page
 from .dom import EPT, TEI, H, add_text, el, local, text_of, xhtml_doc
 from .notice import Notice
 from .source import read_part
-from .typography import tidy
+from .typography import Typography
 
 
 class Book:
@@ -20,7 +20,8 @@ class Book:
 
     def __init__(self, vol):
         self.vol = vol
-        self.C = Converter()
+        self.typography = Typography(**vol['typography'])
+        self.C = Converter(vol, self.typography.primes)
         self.files = []
         self.file_seq = 0
         self.first_body = None
@@ -73,7 +74,7 @@ class Book:
                 C.mixed(note, aside, first)
         C.pending_pb = saved
         self.adapt(html)
-        tidy(html)
+        self.typography.tidy(html)
         self.files.append((name, html))
 
     def adapt(self, html):
@@ -428,7 +429,7 @@ class Book:
                         C.inline(p, e)
                         etree.strip_tags(e, H + 'strong')
                         target.getparent().append(e)
-                    tidy(last_html)
+                    self.typography.tidy(last_html)
                 else:
                     for p in c.findall(TEI + 'p'):
                         C.paragraph(p, sec, 'imprint')

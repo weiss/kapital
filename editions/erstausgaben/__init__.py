@@ -794,6 +794,18 @@ for _vol in VOLUMES.values():
                 # Gleichheitszeichen, die keine Rechnung anzeigen
                 'no_calc': r'Kapital [IVX]+ =',
             },
+            'typography': {
+                'signs': '£℔',
+                'units': (
+                    r'Pfd\.|l\.|sh\b|d\.|lbs?\.|fcs?\.'
+                    r'|Acres|Stunden|Ellen|Quarters?|qrs?\.'
+                ),
+                'fraction_units': r'sh\.|d\.',
+                'compounds': r'Pfd\. (?:St|Sterl)',
+                'variables': ('Pm', 'Ck', 'kp', 'Bp', 'bp', 'Cz', 'Kz'),
+            },
+            # im Druck kursiv, hier nicht
+            'upright': ('£', '℔', 'Δ', ':', '£.'),
             'transcription': 'Deutsches Textarchiv',
             'transcription_note': (
                 'Das Deutsche Textarchiv (DTA) der Berlin-Brandenburgischen'

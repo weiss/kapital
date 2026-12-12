@@ -20,7 +20,7 @@ from .dom import (
 )
 from .formulas import render_tex, split_top
 from .source import is_empty_table
-from .typography import primes
+from .typography import FRACTIONS
 
 TABLE_CLASS = {'l': 'al', 'r': 'ar', 'u': 'un', 't': 'tx', 'm': 'am'}
 TABLE_TEXT = 7  # em that a column of running text counts for at most
@@ -45,7 +45,7 @@ def text_width(s):
             if ch.isdigit() or ch == '\u2007'
             else (
                 0.75
-                if ch in '½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞—%'
+                if ch in FRACTIONS + '—%'
                 else (
                     0.6
                     if ch in '+=×−'
@@ -81,7 +81,9 @@ def noteref_link(parent, href, label, cls, rid=None):
 
 
 class Converter:
-    def __init__(self):
+    def __init__(self, vol, primes):
+        self.upright = vol['upright']
+        self.primes = primes
         self.pending_pb = []
         self.pages = []
         self.file = None
@@ -201,7 +203,7 @@ class Converter:
             ):
                 e = el(out, 'span', 'grc', lang='grc')
                 e.set(XML + 'lang', 'grc')
-            elif txt.strip() in ('£', '℔', 'Δ', ':', '£.'):
+            elif txt.strip() in self.upright:
                 self.inline(c, out, br)
                 return
             else:
@@ -558,4 +560,4 @@ class Converter:
         txt = text_of(h).rstrip('.')
         for old, new in self.part.get('toc_fixes', ()):
             txt = txt.replace(old, new)
-        self.toc.append((level, primes(txt), self.file, hid))
+        self.toc.append((level, self.primes(txt), self.file, hid))

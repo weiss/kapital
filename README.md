@@ -1,24 +1,18 @@
 # Das Kapital – Erstausgaben als EPUB und PDF
 
-Die drei Bände des *Kapital* im Text ihrer Erstausgaben (1867, 1885, 1894), nach
-den Transkriptionen des
-[Deutschen Textarchivs](https://www.deutschestextarchiv.de/) (DTA): als EPUB für
-E-Reader und als PDF im Buchformat 5,5″ × 8,5″ („Digest“), jeweils in der
-Schreibung der Vorlage und in heutiger Rechtschreibung.
+Die drei Bände des *Kapital* von Karl Marx nach den Erstausgaben von 1867,
+1885 und 1894: als EPUB für E-Reader und als PDF im Buchformat, jeweils in
+Originalschreibung und in heutiger Rechtschreibung. Grundlage sind die
+Transkriptionen des [Deutschen Textarchivs](https://www.deutschestextarchiv.de/)
+(DTA).
 
-## Herunterladen
+## Download
 
-In der Schreibung der Vorlage:
-
-- Band I (1867): [EPUB][o1e], [PDF Teil 1][o1.1p], [PDF Teil 2][o1.2p]
-- Band II (1885): [EPUB][o2e], [PDF][o2p]
-- Band III (1894): [EPUB][o3e], [PDF Teil 1][o3.1p], [PDF Teil 2][o3.2p]
-
-In heutiger Rechtschreibung:
-
-- Band I (1867): [EPUB][m1e], [PDF Teil 1][m1.1p], [PDF Teil 2][m1.2p]
-- Band II (1885): [EPUB][m2e], [PDF][m2p]
-- Band III (1894): [EPUB][m3e], [PDF Teil 1][m3.1p], [PDF Teil 2][m3.2p]
+| Band     | Originalschreibung                                | Heutige Rechtschreibung                           |
+|----------|---------------------------------------------------|---------------------------------------------------|
+| 1 (1867) | [EPUB][o1e], [PDF Teil 1][o1.1p], [Teil 2][o1.2p] | [EPUB][m1e], [PDF Teil 1][m1.1p], [Teil 2][m1.2p] |
+| 2 (1885) | [EPUB][o2e], [PDF][o2p]                           | [EPUB][m2e], [PDF][m2p]                           |
+| 3 (1894) | [EPUB][o3e], [PDF Teil 1][o3.1p], [Teil 2][o3.2p] | [EPUB][m3e], [PDF Teil 1][m3.1p], [Teil 2][m3.2p] |
 
 [o1e]: https://github.com/weiss/kapital/releases/latest/download/marx-kapital-1-1867.epub
 [o1.1p]: https://github.com/weiss/kapital/releases/latest/download/marx-kapital-1.1-1867.pdf
@@ -37,46 +31,48 @@ In heutiger Rechtschreibung:
 [m3.1p]: https://github.com/weiss/kapital/releases/latest/download/marx-kapital-3.1-1894-modern.pdf
 [m3.2p]: https://github.com/weiss/kapital/releases/latest/download/marx-kapital-3.2-1894-modern.pdf
 
-## Die Ausgabe
+## Über die Ausgabe
 
-- **Text:** Wortlaut wie in der Vorlage. Eingearbeitet sind die
-  Druckfehlerlisten der Erstausgaben (Bd. 1 und 3) und die Ergebnisse eines
-  Abgleichs aller Bände mit der MEGA² (II/5, II/13, II/15) sowie einer eigenen
-  Durchsicht.
-- **Zwei Fassungen:** in Orthographie und Zeichensetzung der Vorlage sowie in
-  heutiger Rechtschreibung. Letztere folgt in Orthographie, Getrennt- und
-  Zusammenschreibung sowie Kommasetzung den heutigen Regeln, im Zweifel der
-  heute geläufigsten Form; Marx' Wortformen und Satzbau bleiben („andren“,
-  „verschiedne“, „geschehn“).
-- **Lücken der Transkription:** Was das DTA leer gelassen hat (Formeln,
-  Tabellen, Schemata), ist nach dem Faksimile ergänzt und als Text gesetzt.
-- **Fußnoten** sind verlinkt (im EPUB) bzw. stehen am Seitenende (im PDF), mit
-  der Zählung der Vorlage.
-- **Seitenzahlen der Erstausgabe** stehen am Rand; das ursprüngliche
-  Inhaltsverzeichnis ist erhalten und verweist auf die Seiten dieser Ausgabe.
-- **Editorische Notiz:** Jeder Band nennt am Ende seine Quelle und alle
-  Eingriffe.
-- **PDF:** gesetzt mit LuaLaTeX in Crimson Pro, Griechisch in Gentium Book.
-  Band I ist nach dem dritten Kapitel in zwei Teile mit durchlaufender
-  Seitenzählung geteilt, Band III wie in der Erstausgabe.
+- **Text:** Wortlaut der Erstausgaben. Berichtigt sind nur offensichtliche
+  Fehler: nach den Druckfehlerlisten der Erstausgaben (Band 1 und 3), einem
+  Abgleich aller Bände mit der Marx-Engels-Gesamtausgabe (MEGA², Bände II/5,
+  II/13 und II/15) und eigener Durchsicht.
+- **Originalschreibung:** Orthographie und Zeichensetzung wie in der
+  Erstausgabe.
+- **Heutige Rechtschreibung:** Orthographie, Getrennt- und Zusammenschreibung
+  sowie Kommas nach den heutigen Regeln. Marx' Wortformen und Satzbau bleiben
+  („andren“, „verschiedne“, „geschehn“).
+- **Formeln, Tabellen und Schemata**, die in den Transkriptionen fehlen, sind
+  nach dem Faksimile ergänzt, als Text und nicht als Bild.
+- **Fußnoten** behalten ihre ursprüngliche Zählung. Im EPUB sind sie verlinkt,
+  im PDF stehen sie am Seitenende.
+- **Seitenzahlen der Erstausgabe** stehen im PDF am Rand; das EPUB enthält sie
+  als Seitenliste.
+- **Inhaltsverzeichnis:** Das ursprüngliche ist erhalten. Im EPUB ist es
+  verlinkt, im PDF nennt es die Seiten dieser Ausgabe.
+- **PDF:** 14 × 21,6 cm (5,5″ × 8,5″), gesetzt in Crimson Pro, Griechisch in
+  Gentium Book. Band 1 ist nach dem dritten Kapitel in zwei Teile geteilt, mit
+  durchlaufender Seitenzählung, Band 3 wie in der Erstausgabe.
+
+Am Ende jedes Bandes nennt eine editorische Notiz die Quelle und alle Eingriffe.
+Die Regeln dahinter stehen ausführlich in [EDITORIAL.md](EDITORIAL.md).
 
 ## Quellen
 
-| Band | Ausgabe                                   | DTA                       |
-|------|-------------------------------------------|---------------------------|
-| 1    | Hamburg: Meissner 1867                    | [marx_kapital01_1867][]   |
-| 2    | Hamburg: Meissner 1885, hg. von F. Engels | [marx_kapital02_1885][]   |
-| 3/I  | Hamburg: Meissner 1894, Kapitel I–XXVIII  | [marx_kapital0301_1894][] |
-| 3/II | Hamburg: Meissner 1894, Kapitel XXIX–LII  | [marx_kapital0302_1894][] |
+| Band      | Erstausgabe                                                 | DTA                       |
+|-----------|-------------------------------------------------------------|---------------------------|
+| 1         | Hamburg: Meissner 1867                                      | [marx_kapital01_1867][]   |
+| 2         | Hamburg: Meissner 1885, hg. von F. Engels                   | [marx_kapital02_1885][]   |
+| 3, Teil 1 | Hamburg: Meissner 1894, hg. von F. Engels, Kapitel I–XXVIII | [marx_kapital0301_1894][] |
+| 3, Teil 2 | Hamburg: Meissner 1894, hg. von F. Engels, Kapitel XXIX–LII | [marx_kapital0302_1894][] |
 
 [marx_kapital01_1867]: https://www.deutschestextarchiv.de/book/show/marx_kapital01_1867
 [marx_kapital02_1885]: https://www.deutschestextarchiv.de/book/show/marx_kapital02_1885
 [marx_kapital0301_1894]: https://www.deutschestextarchiv.de/book/show/marx_kapital0301_1894
 [marx_kapital0302_1894]: https://www.deutschestextarchiv.de/book/show/marx_kapital0302_1894
 
-Grundlage ist die TEI-Fassung der Transkriptionen vom 28.02.2025. Die
-gedruckten Exemplare stammen aus der Staatsbibliothek zu Berlin – Preußischer
-Kulturbesitz.
+Verwendet ist die TEI-Fassung der Transkriptionen vom 28.02.2025. Die gedruckten
+Exemplare gehören der Staatsbibliothek zu Berlin – Preußischer Kulturbesitz.
 
 ## Fehler melden
 
@@ -86,22 +82,22 @@ kapital@weiss-berlin.de.
 
 ## Selbst bauen
 
-Wie die Dateien entstehen und wie sie sich selbst bauen oder erweitern lassen,
-beschreibt [DEVELOPMENT.md](DEVELOPMENT.md).
+Wie sich die Dateien selbst bauen, ändern und erweitern lassen, beschreibt
+[DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Lizenz
 
-- **Code** (Konverter, Stylesheet, Makefile, `latex/praeambel.tex`, `tools/`,
-  `variants/`, `experiments/`, die `*.py` unter `editions/`): [MIT](LICENSE).
-  Textauszüge aus den Transkriptionen in diesen Dateien (Korrekturen, ergänzte
-  Fußnoten) stehen wie diese unter CC BY-SA 4.0.
-- **Texte und Bilder** unter `editions/` (Quellen, Tabellen, Umschläge) und die
-  erzeugten EPUBs und PDFs:
+- **EPUBs, PDFs und ihre Grundlagen** unter `editions/` (Quellen, Tabellen,
+  Umschläge):
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de), wie
   die DTA-Transkriptionen. Namensnennung: Textgrundlage
   [Deutsches Textarchiv](https://www.deutschestextarchiv.de/),
   Berlin-Brandenburgische Akademie der Wissenschaften; Bearbeitung Holger Weiß.
   Die editorische Notiz jedes Bandes nennt die Quelle und alle Eingriffe.
+- **Code** (Konverter, Stylesheet, Makefile, `latex/praeambel.tex`, `tools/`,
+  `variants/`, `experiments/`, die `*.py` und `words.json` unter `editions/`):
+  [MIT](LICENSE). Textauszüge aus den Transkriptionen in diesen Dateien
+  (Korrekturen, ergänzte Fußnoten) stehen wie diese unter CC BY-SA 4.0.
 - **Schriften** unter `latex/fonts/`:
   [SIL Open Font License 1.1](https://openfontlicense.org), Copyright der
   jeweiligen Projekte, siehe `OFL-CrimsonPro.txt` und `OFL-Gentium.txt` dort.

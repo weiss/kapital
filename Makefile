@@ -48,7 +48,10 @@ pdf:
 	    $(TEXENV) $(LUALATEX) -interaction=batchmode -halt-on-error $$f \
 	      || { tail -n 30 $${f%.tex}.log; exit 1; }; \
 	  done; done; \
-	  for f in $$files; do cp $${f%.tex}.pdf ..; done; \
+	  for f in $$files; do \
+	    $(PY) $(CURDIR)/tools/fix_pdf_widths.py $${f%.tex}.pdf ../$${f%.tex}.pdf \
+	      || exit 1; \
+	  done; \
 	  $(PY) $(CURDIR)/tools/check_tex_log.py \
 	    $$(echo $$files | sed 's/\.tex/.log/g') || exit 1; \
 	done

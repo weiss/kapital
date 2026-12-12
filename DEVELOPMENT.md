@@ -27,12 +27,13 @@ Voraussetzungen:
   `pip install epubcheck` (braucht Java). Ein anderer Aufruf geht über
   `EPUBCHECK`, etwa mit dem Debian-Paket:
   `make check EPUBCHECK='java -jar /usr/share/java/epubcheck.jar'`.
-- **PDFs und Schutzumschläge:** LuaLaTeX; die Schriften liegen in
-  `latex/fonts/`. Unter Debian/Ubuntu (`texlive-xetex` nur für das Paket
-  `realscripts`):
+- **PDFs und Schutzumschläge:** LuaLaTeX, dazu für die PDFs Python mit
+  `pikepdf` und `fontTools`; die Schriften liegen in `latex/fonts/`. Unter
+  Debian/Ubuntu (`texlive-xetex` nur für das Paket `realscripts`):
 
   ```sh
-  apt install texlive-luatex texlive-latex-recommended texlive-xetex \
+  apt install python3-pikepdf python3-fonttools \
+      texlive-luatex texlive-latex-recommended texlive-xetex \
       texlive-lang-german texlive-lang-greek texlive-lang-english \
       texlive-lang-french texlive-lang-italian
   ```
@@ -46,6 +47,9 @@ zu breite Zeile (`Overfull \hbox`) oder eine Warnung von LaTeX, Klasse oder
 Paket enthält (`tools/check_tex_log.py`). Ausgenommen sind zwei Hinweise von
 babel auf `polutonikogreek` und `german`: Beide Namen sind gewollt, sie laden
 polytones Griechisch und die Schreibung von 1901.
+
+Die PDFs sollen PDF/A-2b erfüllen; prüfen lässt sich das mit
+[veraPDF](https://verapdf.org/): `verapdf -f 2b build/erstausgaben/*.pdf`.
 
 ## Aufbau
 

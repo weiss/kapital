@@ -16,6 +16,7 @@ jobs:
         run: |
           sudo apt-get -qq update
           sudo apt-get -qq install python3-lxml \
+            python3-pikepdf python3-fonttools \
             texlive-luatex texlive-latex-recommended texlive-xetex \
             texlive-lang-german texlive-lang-greek texlive-lang-english \
             texlive-lang-french texlive-lang-italian

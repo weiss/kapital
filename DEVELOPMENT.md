@@ -114,20 +114,23 @@ ist, wo erst der Gedankengang ein anderes Wort oder Zeichen verlangt.
 ## Aufbau
 
 ```
-tei2epub.py              Konverter TEI → EPUB (allgemein, ohne Banddaten)
-tei2tex.py               LaTeX aus dem XHTML-Zwischenstand von tei2epub.py
-tei2book/                gemeinsame Module
+tei2epub.py, tei2tex.py  Aufruf: TEI → EPUB bzw. LaTeX
+tei2book/                Konverter (allgemein, ohne Banddaten)
   source.py              TEI lesen: Korrekturen, Silbentrennung, Tabellen
   tables.py              abgeschriebene Tabellen: Textnotation → TEI
-  dom.py                 Namensräume und Helfer für TEI- und XHTML-Bäume
   words.py               Textblöcke, ihre Wörter, Fremdwörter darunter
   languages.py           englische, französische, italienische Stellen
+  book.py                Dateien des Buchs als XHTML: Zwischenstand für EPUB
+                         und PDF
+  convert.py             Elemente: TEI → XHTML
   formulas.py            Formeln: TeX-Teilmenge → XHTML
   typography.py          geschützte Leerzeichen, Striche (G′), Umbrüche
   setoff.py              abgesetzte Zeilen erkennen: Rechnungen, Zwischentitel
   notice.py              editorische Notiz
   epub.py                EPUB schreiben: Navigation, Metadaten, ZIP
-  stamp.py               Version und Datum des Builds
+  latex.py               LaTeX schreiben
+  cli.py, dom.py, stamp.py
+                         Befehlszeile, XML-Helfer, Version und Datum
 kapital.css              Stylesheet aller Bände
 latex/praeambel.tex      Präambel der PDFs
 latex/fonts/             Crimson Pro (variabel) und Gentium Book, SIL OFL
@@ -243,8 +246,8 @@ Tabellen geteilt, die für die Zeile eines Lesegeräts zu breit sind. Ohne
 waagerecht, gestürzte Köpfe des Drucks sind waagerecht gesetzt. Läuft ein
 Eintrag über mehrere Zeilen, steht Text (l, t) oben, alles andere wie im Druck
 auf seiner letzten Zeile. Das EPUB wählt die Schriftgröße nach der geschätzten
-Breite der Tabelle (`TABLE_SIZES`, `TABLE_LINE` in `tei2epub.py`); der Bau
-meldet Tabellen, die auch im kleinsten Grad zu breit bleiben. Berichtigt ist
+Breite der Tabelle (`TABLE_SIZES`, `TABLE_LINE` in `tei2book/convert.py`); der
+Bau meldet Tabellen, die auch im kleinsten Grad zu breit bleiben. Berichtigt ist
 nur, was der Rechengang oder die Schreibweise der Tabelle selbst als Druckfehler
 ausweist; die editorische Notiz listet diese Stellen aus den Dateien auf.
 

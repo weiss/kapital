@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import tei2epub  # noqa: E402
+from tei2book.book import Book, load_volume  # noqa: E402
 from tei2book.dom import TEI  # noqa: E402
 
 WORD = re.compile(r"[A-Za-zÄÖÜäöüßſàâçéèêëîïôûùœæ]+")
@@ -23,7 +23,7 @@ def main():
     edition = sys.argv[2] if len(sys.argv) > 2 else 'erstausgaben'
     vocab = Counter()
     for band in ('1', '2', '3'):
-        book = tei2epub.Book(tei2epub.load_volume(edition, band, []))
+        book = Book(load_volume(edition, band, []))
         book.run()
         for part in book.vol['parts']:
             for e in part['root'].find(TEI + 'text').iter():

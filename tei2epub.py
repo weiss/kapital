@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """DTA TEI-P5 (Marx, Das Kapital) -> EPUB 3."""
 
-from tei2book.book import Book, load_volume
+from tei2book.book import load_volume
 from tei2book.cli import parse_args
 from tei2book.convert import TABLE_LINE
-from tei2book.epub import package
+from tei2book.epub import EpubBook, package
 
 
 def main():
     args = parse_args(__doc__, '.epub')
     vol = load_volume(args.edition, args.band, args.variant)
-    book = Book(vol)
+    book = EpubBook(vol)
     book.run()
     package(book, args.out)
     C = book.C

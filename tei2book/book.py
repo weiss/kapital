@@ -16,10 +16,11 @@ from .typography import tidy
 
 
 class Book:
-    def __init__(self, vol, fmt='epub'):
+    pdf = False  # the notice differs in places
+
+    def __init__(self, vol):
         self.vol = vol
-        self.fmt = fmt
-        self.C = Converter(fmt)
+        self.C = Converter()
         self.files = []
         self.file_seq = 0
         self.first_body = None
@@ -71,8 +72,12 @@ class Book:
                 back.tail = ' '
                 C.mixed(note, aside, first)
         C.pending_pb = saved
+        self.adapt(html)
         tidy(html)
         self.files.append((name, html))
+
+    def adapt(self, html):
+        """Changes for the output format that tidy has to see."""
 
     # -- front ------------------------------------------------------------
 
@@ -443,7 +448,7 @@ class Book:
         sec = el(body, 'section', 'chapter notice')
         el(sec, 'h1', id='notiz').text = 'Editorische Notiz'
         self.C.toc.append((1, 'Editorische Notiz', name, 'notiz'))
-        Notice(sec, self.vol, self.fmt == 'pdf').write()
+        Notice(sec, self.vol, self.pdf).write()
         self.finish(name, html, body)
 
 

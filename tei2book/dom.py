@@ -48,6 +48,28 @@ def xhtml_doc(title, body_cls=None, css='../css/kapital.css'):
     return html, body
 
 
+def classes(e):
+    return (e.get('class') or '').split()
+
+
+def table_rows(table):
+    """The rows of an XHTML table as lists of (column, colspan, rowspan,
+    cell)."""
+    rows, taken = [], set()
+    for i, tr in enumerate(table):
+        j, cells = 0, []
+        for c in tr:
+            while (i, j) in taken:
+                j += 1
+            span, down = int(c.get('colspan', 1)), int(c.get('rowspan', 1))
+            for di in range(1, down):
+                taken |= {(i + di, j + dj) for dj in range(span)}
+            cells.append((j, span, down, c))
+            j += span
+        rows.append(cells)
+    return rows
+
+
 def el(parent, tag, cls=None, **attrs):
     e = etree.SubElement(parent, H + tag)
     if cls:

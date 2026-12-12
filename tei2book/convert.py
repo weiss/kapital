@@ -17,7 +17,6 @@ from .dom import (
     remove_keep_tail,
     rstrip_end,
     text_of,
-    unwrap,
 )
 from .formulas import render_tex, split_top
 from .source import is_empty_table
@@ -71,38 +70,6 @@ def link_page(item, prefix):
         item.insert(0, a)
 
 
-def balance_hangs(cells):
-    """Set the endings of a number column inline and pad the other cells to
-    the same width, so that the column stays aligned."""
-    ends = []
-    for c in cells:
-        h = next(
-            (x for x in c.iter(H + 'span') if x.get('class') == 'hang'), None
-        )
-        if h is None:
-            ends.append((0, 0))
-            continue
-        sups = [x for x in h if x.tag == H + 'sup']
-        digits = sum(len(''.join(x.itertext())) for x in sups)
-        punct = len((h.text or '').strip()) + sum(
-            len((x.tail or '').strip()) for x in h
-        )
-        ends.append((punct, digits))
-        unwrap(h)
-    if not any(ends):
-        return
-    punct, digits = (max(x) for x in zip(*ends))
-    for c, (p, d) in zip(cells, ends):
-        pad = '\u2008' * (punct - p)
-        last = c[-1] if len(c) else None
-        if last is None:
-            c.text = (c.text or '') + pad
-        else:
-            last.tail = (last.tail or '') + pad
-        if digits > d:
-            el(c, 'sup', 'fnref').text = '\u2007' * (digits - d)
-
-
 def noteref_link(parent, href, label, cls, rid=None):
     sup = el(parent, 'sup', cls)
     a = el(sup, 'a', href=href, role='doc-noteref')
@@ -114,8 +81,7 @@ def noteref_link(parent, href, label, cls, rid=None):
 
 
 class Converter:
-    def __init__(self, fmt='epub'):
-        self.fmt = fmt
+    def __init__(self):
         self.pending_pb = []
         self.pages = []
         self.file = None
@@ -461,7 +427,7 @@ class Converter:
         for pb in breaks:
             t.remove(pb)
         rows = tab.findall(TEI + 'row')
-        width, wide, cols = [0] * len(types), [], {}
+        width, wide = [0] * len(types), []
         for i, row in enumerate(rows):
             head = row.get('role') == 'label'
             cls = (
@@ -506,8 +472,6 @@ class Converter:
                     if types[j + span : j + span + 1] == ['u']:
                         kind.append('pu')
                     c = el(tr, 'td', ' '.join(kind) or None)
-                    if span == 1:
-                        cols.setdefault(j, []).append(c)
                 self.inline(cell, c, br=True)
                 rstrip_end(c, ASCII_SPACE)
                 if c.tag == H + 'th' and not ''.join(c.itertext()).strip():
@@ -536,8 +500,6 @@ class Converter:
                     c.set('rowspan', str(down))
         for j, span, w in wide:
             width[j] += max(0, w + 0.65 * (1 - span) - sum(width[j : j + span]))
-        for cells in cols.values() if self.fmt == 'epub' else ():
-            balance_hangs(cells)
         for pb in reversed(breaks):
             first = t[0][0]
             pb.tail, first.text = first.text, None

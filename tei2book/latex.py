@@ -3,7 +3,8 @@
 import re
 from pathlib import Path
 
-from .dom import TEI, H, text_of
+from .book import Book
+from .dom import TEI, H, table_rows, text_of
 from .notice import LICENSE_URL
 from .setoff import is_calc, sec_title
 from .stamp import build_time, build_version, german_date
@@ -145,6 +146,10 @@ def lining_runs(body):
                     )
         run = []
     return '\n\n'.join(paras)
+
+
+class PdfBook(Book):
+    pdf = True
 
 
 class TeX:
@@ -666,18 +671,12 @@ class TeX:
     def text_table(self, b):
         types = b.get('data-cols').split()
         n = len(types)
-        head, body, taken = [], [], {}
+        head, body = [], []
         self.table_notes = []
         self.in_note += 1
-        for i, tr in enumerate(b):
-            j, row = 0, []
-            for c in tr:
-                while (i, j) in taken:
-                    j += 1
-                span, down = int(c.get('colspan', 1)), int(c.get('rowspan', 1))
-                for di in range(1, down):
-                    for dj in range(span):
-                        taken[i + di, j + dj] = True
+        for tr, cells in zip(b, table_rows(b)):
+            row = []
+            for j, span, down, c in cells:
                 src = c[0] if len(c) and 'grp' in cls(c[0]) else c
                 row.append(
                     (
@@ -688,7 +687,6 @@ class TeX:
                         src is not c,
                     )
                 )
-                j += span
             (head if 'h' in cls(tr) else body).append((row, 'rule' in cls(tr)))
         text = {
             j: max(

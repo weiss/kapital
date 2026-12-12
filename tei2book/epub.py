@@ -7,7 +7,19 @@ from pathlib import Path
 
 from lxml import etree
 
-from .dom import EPT, TEI, XML, H, el, text_of, xhtml_doc
+from .book import Book
+from .dom import (
+    EPT,
+    TEI,
+    XML,
+    H,
+    classes,
+    el,
+    table_rows,
+    text_of,
+    unwrap,
+    xhtml_doc,
+)
 from .setoff import BLOCK_LINES, is_calc, sec_title, setoff
 from .stamp import build_time, build_version
 
@@ -17,6 +29,52 @@ A11Y_SUMMARY = (
     ' Fußnoten und den Seitenzahlen der Erstausgabe; Tabellen und Formeln sind'
     ' als Text gesetzt.'
 )
+
+
+def balance_hangs(cells):
+    """Set the endings of a number column inline and pad the other cells to
+    the same width, so that the column stays aligned."""
+    ends = []
+    for c in cells:
+        h = next(
+            (x for x in c.iter(H + 'span') if x.get('class') == 'hang'), None
+        )
+        if h is None:
+            ends.append((0, 0))
+            continue
+        sups = [x for x in h if x.tag == H + 'sup']
+        digits = sum(len(''.join(x.itertext())) for x in sups)
+        punct = len((h.text or '').strip()) + sum(
+            len((x.tail or '').strip()) for x in h
+        )
+        ends.append((punct, digits))
+        unwrap(h)
+    if not any(ends):
+        return
+    punct, digits = (max(x) for x in zip(*ends))
+    for c, (p, d) in zip(cells, ends):
+        pad = '\u2008' * (punct - p)
+        last = c[-1] if len(c) else None
+        if last is None:
+            c.text = (c.text or '') + pad
+        else:
+            last.tail = (last.tail or '') + pad
+        if digits > d:
+            el(c, 'sup', 'fnref').text = '\u2007' * (digits - d)
+
+
+class EpubBook(Book):
+    def adapt(self, html):
+        for table in list(html.iter(H + 'table')):
+            if 'tab' not in classes(table):
+                continue
+            columns = {}
+            for tr, cells in zip(table, table_rows(table)):
+                for j, span, _, c in cells:
+                    if span == 1 and 'h' not in classes(tr):
+                        columns.setdefault(j, []).append(c)
+            for cells in columns.values():
+                balance_hangs(cells)
 
 
 def mark_intros(html):

@@ -11,8 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import tei2epub  # noqa: E402
+from tei2book.dom import TEI  # noqa: E402
 
-TEI = '{http://www.tei-c.org/ns/1.0}'
 WORD = re.compile(r"[A-Za-zÄÖÜäöüßſàâçéèêëîïôûùœæ]+")
 
 

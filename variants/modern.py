@@ -17,6 +17,8 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from tei2book.dom import TEI
+
 from .modern_spots import COMMAS, EDGES, KEEP, SPELLINGS, THOUSANDS
 
 NAME = 'modern'
@@ -50,7 +52,6 @@ GERMAN = {
     k for k, v in _DATA['map'].items() if v[1] in ('sz', 'word', 'compound')
 } - FOREIGN
 ORDINAL = {'st', 'nd', 'rd', 'th'}
-TEI = '{http://www.tei-c.org/ns/1.0}'
 BLOCKS = {
     TEI + t
     for t in (

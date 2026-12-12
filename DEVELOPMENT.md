@@ -117,6 +117,9 @@ ist, wo erst der Gedankengang ein anderes Wort oder Zeichen verlangt.
 tei2epub.py              Konverter TEI → EPUB (allgemein, ohne Banddaten)
 tei2tex.py               LaTeX aus dem XHTML-Zwischenstand von tei2epub.py
 tables.py                abgeschriebene Tabellen: Textnotation → TEI
+languages.py             englische, französische, italienische Stellen
+tei2book/                gemeinsame Module
+  dom.py                 Namensräume und Helfer für TEI- und XHTML-Bäume
 kapital.css              Stylesheet aller Bände
 latex/praeambel.tex      Präambel der PDFs
 latex/fonts/             Crimson Pro (variabel) und Gentium Book, SIL OFL

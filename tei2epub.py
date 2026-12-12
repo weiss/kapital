@@ -17,14 +17,25 @@ from lxml import etree
 
 import languages
 import tables
+from tei2book.dom import (
+    ASCII_SPACE,
+    EPT,
+    H,
+    OPS_NS,
+    TEI,
+    TEI_NS,
+    XHTML_NS,
+    XML,
+    add_text,
+    el,
+    local,
+    remove_keep_tail,
+    rstrip_end,
+    text_of,
+    unwrap,
+)
 
-TEI = '{http://www.tei-c.org/ns/1.0}'
-XML = '{http://www.w3.org/XML/1998/namespace}'
-XH = 'http://www.w3.org/1999/xhtml'
-EP = 'http://www.idpf.org/2007/ops'
-H = '{%s}' % XH
 LICENSE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/deed.de'
-EPT = '{%s}type' % EP
 
 HERE = Path(__file__).parent
 CSS = HERE / 'kapital.css'
@@ -76,26 +87,6 @@ GREEK_VARIANTS = str.maketrans(
 CONJ = {'und', 'oder', 'bis', 'resp', 'u', 'sowie', 'zum', 'zur'}
 LETTER = "A-Za-zÄÖÜäöüßÀ-ÖØ-öø-ÿ\u0370-\u03ff\u1f00-\u1fff"
 BLOCK_TAGS = ('list', 'table', 'lg', 'cit')
-
-
-def local(e):
-    return etree.QName(e).localname if isinstance(e.tag, str) else None
-
-
-def text_of(e):
-    e = etree.fromstring(etree.tostring(e))
-    for n in list(e.iter(TEI + 'note')) + list(e.iter(TEI + 'sic')):
-        remove_keep_tail(n)
-    return ' '.join(''.join(e.itertext()).split())
-
-
-def remove_keep_tail(e):
-    parent, prev, tail = e.getparent(), e.getprevious(), e.tail or ''
-    if prev is not None:
-        prev.tail = (prev.tail or '') + tail
-    else:
-        parent.text = (parent.text or '') + tail
-    parent.remove(e)
 
 
 # ---------------------------------------------------------------- preprocessing
@@ -329,7 +320,7 @@ def insert_table_notes(root, part):
             continue
         last = groups[part['tables'].index(tid)]
         note = etree.fromstring(
-            f'<note xmlns="{TEI[1:-1]}" place="foot" n="{n}">{inner}</note>'
+            f'<note xmlns="{TEI_NS}" place="foot" n="{n}">{inner}</note>'
         )
         note.tail, last.tail = last.tail, None
         last.addnext(note)
@@ -371,7 +362,7 @@ def fill_tables(root, part):
             ]:
                 n, inner = part['table_notes'][tid][:2]
                 filled = etree.fromstring(
-                    f'<note xmlns="{TEI[1:-1]}" place="foot"'
+                    f'<note xmlns="{TEI_NS}" place="foot"'
                     f' n="{n}">{inner}</note>'
                 )
                 filled.tail = note.tail
@@ -459,18 +450,6 @@ def dehyphenate(s):
 # ---------------------------------------------------------------- XHTML helpers
 
 
-def el(parent, tag, cls=None, **attrs):
-    e = etree.SubElement(parent, H + tag)
-    if cls:
-        e.set('class', cls)
-    for k, v in attrs.items():
-        e.set(k.rstrip('_'), v)
-    return e
-
-
-ASCII_SPACE = ' \t\n\r'
-
-
 GREEK = re.compile('[\u0370-\u03ff\u1f00-\u1fff]+')
 
 
@@ -492,23 +471,6 @@ def greek_spans(root):
                 g.text, g.tail = word, rest
                 parent.insert(at, g)
                 at += 1
-
-
-def add_text(parent, s):
-    if not s:
-        return
-    if len(parent):
-        parent[-1].tail = (parent[-1].tail or '') + s
-    else:
-        parent.text = (parent.text or '') + s
-
-
-def rstrip_end(e, chars=None):
-    if len(e):
-        if e[-1].tail:
-            e[-1].tail = e[-1].tail.rstrip(chars)
-    elif e.text:
-        e.text = e.text.rstrip(chars)
 
 
 def balance_hangs(cells):
@@ -541,24 +503,6 @@ def balance_hangs(cells):
             last.tail = (last.tail or '') + pad
         if digits > d:
             el(c, 'sup', 'fnref').text = '\u2007' * (digits - d)
-
-
-def unwrap(e):
-    parent, i = e.getparent(), e.getparent().index(e)
-    prev = e.getprevious()
-    if prev is None:
-        parent.text = (parent.text or '') + (e.text or '')
-    else:
-        prev.tail = (prev.tail or '') + (e.text or '')
-    kids = list(e)
-    for k, x in enumerate(kids):
-        parent.insert(i + k, x)
-    last = kids[-1] if kids else (parent[i - 1] if i else None)
-    if last is None:
-        parent.text = (parent.text or '') + (e.tail or '')
-    else:
-        last.tail = (last.tail or '') + (e.tail or '')
-    parent.remove(e)
 
 
 def noteref_link(parent, href, label, cls, rid=None):
@@ -1510,7 +1454,7 @@ def tidy(root):
 
 
 def xhtml_doc(title, body_cls=None, css='../css/kapital.css'):
-    html = etree.Element(H + 'html', nsmap={None: XH, 'epub': EP})
+    html = etree.Element(H + 'html', nsmap={None: XHTML_NS, 'epub': OPS_NS})
     html.set('lang', 'de')
     html.set(XML + 'lang', 'de')
     head = el(html, 'head')

@@ -20,7 +20,8 @@ import re
 
 from lxml import etree
 
-NS = 'http://www.tei-c.org/ns/1.0'
+from tei2book.dom import TEI, TEI_NS
+
 VULGAR = {
     '1/2': '½',
     '1/3': '⅓',
@@ -163,9 +164,9 @@ def table(lines):
             for i, m in lead.items():
                 if m:
                     grid[i][j] = FIG * (most - len(m.group())) + grid[i][j]
-    tab = etree.Element(f'{{{NS}}}table', _cols=' '.join(types))
+    tab = etree.Element(TEI + 'table', _cols=' '.join(types))
     for i, cells in enumerate(grid):
-        row = etree.SubElement(tab, f'{{{NS}}}row')
+        row = etree.SubElement(tab, TEI + 'row')
         if i < head:
             row.set('role', 'label')
         if rows[i][1]:
@@ -179,7 +180,7 @@ def table(lines):
                     f'<choice><sic>{fractions(sic[i, j][0])}</sic>'
                     f'<corr>{inner}</corr></choice>'
                 )
-            cell = etree.fromstring(f'<cell xmlns="{NS}">{inner}</cell>')
+            cell = etree.fromstring(f'<cell xmlns="{TEI_NS}">{inner}</cell>')
             if (i, j) in sic:
                 cell.set('_sic', plain(sic[i, j][0]))
                 cell.set('_corr', plain(sic[i, j][1]))

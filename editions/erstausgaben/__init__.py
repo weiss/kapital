@@ -6,9 +6,10 @@ from pathlib import Path
 
 from lxml import etree
 
+from tei2book.dom import TEI
+
 from . import errata, notes, sperrsatz
 
-TEI = '{http://www.tei-c.org/ns/1.0}'
 HERE = Path(__file__).parent
 
 

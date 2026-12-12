@@ -5,9 +5,8 @@ import re
 
 from lxml import etree
 
-from variants.modern import BLOCKS, TEI, WORD, blocks, foreign_flags, segments
-
-XML = '{http://www.w3.org/XML/1998/namespace}'
+from tei2book.dom import TEI, XML
+from variants.modern import BLOCKS, WORD, blocks, foreign_flags, segments
 
 FUNCTION = {
     'en': set(

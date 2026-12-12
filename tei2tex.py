@@ -6,8 +6,8 @@ import re
 from pathlib import Path
 
 import tei2epub as T
+from tei2book.dom import TEI, H, text_of
 
-H = T.H
 HERE = Path(__file__).resolve().parent
 SPECIAL = {
     '\\': r'\textbackslash{}',
@@ -1022,7 +1022,7 @@ class TeX:
         version = T.build_version()
         urls = ', '.join(
             r'\url{'
-            + T.text_of(p['header'].find(f'.//{T.TEI}idno[@type="URLWeb"]'))
+            + text_of(p['header'].find(f'.//{TEI}idno[@type="URLWeb"]'))
             + '}'
             for p in parts
         )

@@ -152,6 +152,7 @@ def lining_runs(body):
 
 def keep_together(body):
     """Corrections that need the LaTeX of the whole body."""
+    body = re.sub(r'\n{3,}', '\n\n', body)
     body = LONE_PB.sub(
         lambda m: '\n\n\\' + m.group(2) + '{\\pbm' + m.group(1), body
     )

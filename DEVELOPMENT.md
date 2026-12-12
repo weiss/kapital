@@ -121,6 +121,7 @@ tei2book/                gemeinsame Module
   dom.py                 Namensräume und Helfer für TEI- und XHTML-Bäume
   words.py               Textblöcke, ihre Wörter, Fremdwörter darunter
   languages.py           englische, französische, italienische Stellen
+  formulas.py            Formeln: TeX-Teilmenge → XHTML
 kapital.css              Stylesheet aller Bände
 latex/praeambel.tex      Präambel der PDFs
 latex/fonts/             Crimson Pro (variabel) und Gentium Book, SIL OFL

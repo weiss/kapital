@@ -49,7 +49,7 @@ pdf:
 	      || { tail -n 30 $${f%.tex}.log; exit 1; }; \
 	  done; done; \
 	  for f in $$files; do \
-	    $(PY) $(CURDIR)/tools/fix_pdf_widths.py $${f%.tex}.pdf ../$${f%.tex}.pdf \
+	    $(PY) $(CURDIR)/tools/mk_pdfa.py $${f%.tex}.pdf ../$${f%.tex}.pdf \
 	      || exit 1; \
 	  done; \
 	  $(PY) $(CURDIR)/tools/check_tex_log.py \

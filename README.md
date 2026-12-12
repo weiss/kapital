@@ -86,19 +86,17 @@ Wie sich die Dateien selbst bauen, ändern und erweitern lassen, beschreibt
 
 ## Lizenz
 
-- **EPUBs, PDFs und ihre Grundlagen** unter `editions/` (Quellen, Tabellen,
-  Umschläge):
+- **Die Ausgabe:** EPUBs, PDFs und alles unter `editions/` (Quellen,
+  Korrekturen, Tabellen, Umschläge, Konfiguration):
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de), wie
   die DTA-Transkriptionen. Namensnennung: Textgrundlage
   [Deutsches Textarchiv](https://www.deutschestextarchiv.de/),
   Berlin-Brandenburgische Akademie der Wissenschaften; Bearbeitung Holger Weiß.
   Die editorische Notiz jedes Bandes nennt die Quelle und alle Eingriffe.
 - **Code und alles Übrige** (Konverter `tei2book/`, Stylesheet, Makefile,
-  `latex/` außer den Schriften, `tools/`, `variants/`, `experiments/`, die
-  `*.py` und `words.json` unter `editions/`): [MIT](LICENSE). Text aus den
-  Bänden in diesen Dateien (Korrekturen, nachgetragene Fußnoten, Stellen und
-  Wortformen für Verweise und heutige Schreibung) steht wie die Ausgaben unter
-  CC BY-SA 4.0.
+  `latex/` außer den Schriften, `tools/`, `variants/`, `experiments/`):
+  [MIT](LICENSE). Text aus den Bänden darin, etwa in `variants/` für die
+  heutige Schreibung, steht wie die Ausgaben unter CC BY-SA 4.0.
 - **Schriften** unter `latex/fonts/`:
   [SIL Open Font License 1.1](https://openfontlicense.org), Copyright der
   jeweiligen Projekte, siehe `OFL-CrimsonPro.txt` und `OFL-Gentium.txt` dort.

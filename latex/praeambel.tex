@@ -19,8 +19,6 @@
 \addtokomafont{footnote}{\linespread{1.013}\selectfont}
 \usepackage[british,french,italian,polutonikogreek,main=\Sprache,shorthands=off]{babel}
 \babelprovide[hyphenrules=\Sprache-x-latest]{\Sprache}
-% keine Abstände vor Satzzeichen in französischen Stellen, wie im Druck
-\frenchsetup{AutoSpacePunctuation=false}
 % Schreibung vor 1901 („Werth“, „Theil“): nicht zwischen t und h trennen
 \makeatletter
 \directlua{lang.patterns(lang.new(\number\l@german), "t4h")}
@@ -258,7 +256,8 @@
 \newcommand{\nt}[2]{\overset{\text{\scriptsize #1}}{#2}}
 \newcommand{\vfrac}[2]{{\addfontfeatures{Fractions=On}#1⁄#2}}
 \newcommand{\grc}[1]{\foreignlanguage{polutonikogreek}{\greekfont\upshape #1}}
-\newcommand{\fremd}[2]{\begin{hyphenrules}{#1}#2\end{hyphenrules}}
+% keine Abstände vor Satzzeichen in französischen Stellen, wie im Druck
+\newcommand{\fremd}[2]{\begin{hyphenrules}{#1}\NoAutoSpacing#2\end{hyphenrules}}
 \providecommand{\TeilVermerk}{}
 \newcommand{\maintitlefont}{\Huge\addfontfeatures{LetterSpace=-1.2}}
 \newcommand{\authorfont}{\LARGE\addfontfeatures{LetterSpace=-0.8}}

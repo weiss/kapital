@@ -8,7 +8,7 @@ from collections import Counter
 from lxml import etree
 
 from . import languages, tables
-from .dom import TEI, TEI_NS, XML, local, remove_keep_tail, text_of
+from .dom import TEI, TEI_NS, XML, local, map_text, remove_keep_tail, text_of
 from .words import LETTER
 
 GREEK_VARIANTS = str.maketrans(
@@ -76,37 +76,16 @@ def merge_note_chains(root):
     return merged
 
 
-def normalize_greek(root):
-    for t in root.iter():
-        if isinstance(t.tag, str):
-            if t.text:
-                t.text = t.text.translate(GREEK_VARIANTS)
-            if t.tail:
-                t.tail = t.tail.translate(GREEK_VARIANTS)
-
-
 def is_empty_table(e):
     return local(e) == 'table' and all(
         not (len(c) or (c.text or '').strip()) for c in e.iter(TEI + 'cell')
     )
 
 
-def en_dashes(root):
-    """Em dashes of the print as en dashes, as in present-day German typesetting
-    (ranges, Gedankenstrich)."""
-    for e in root.find(TEI + 'text').iter():
-        if not isinstance(e.tag, str):
-            continue
-        for attr in ('text', 'tail'):
-            v = getattr(e, attr)
-            if v and '—' in v:
-                setattr(e, attr, v.replace('—', '–'))
-
-
 DOTS = re.compile(r'(^|[^\s.])(\s?)\.((?:\s?\.){2,})(?=\s*(.?))')
 
 
-def ellipses(root):
+def ellipses(s):
     """Spaced dots of the print as an ellipsis; a dot set close to the word
     stays as a full stop. Long runs and runs before a number are leaders and
     only kept from breaking. The two dots ‥ of the transcription likewise."""
@@ -124,16 +103,8 @@ def ellipses(root):
             return m.group(2) + '…'
         return m.group(1) + ('\u00a0…' if m.group(2) else '.\u00a0…')
 
-    for e in root.find(TEI + 'text').iter():
-        if not isinstance(e.tag, str):
-            continue
-        for attr in ('text', 'tail'):
-            v = getattr(e, attr)
-            if v and '‥' in v:
-                v = re.sub(r'‥(?!\s*\d)', '…', v)
-                setattr(e, attr, v)
-            if v and ('. .' in v or '...' in v):
-                setattr(e, attr, DOTS.sub(sub, v))
+    s = re.sub(r'‥(?!\s*\d)', '…', s)
+    return DOTS.sub(sub, s) if '. .' in s or '...' in s else s
 
 
 STOP = re.compile(r'“?[.!?]“?|“')
@@ -321,13 +292,15 @@ class Part:
         self.merged_notes = merge_note_chains(root)
         if config.get('struct_hook'):
             config['struct_hook'](root)
-        normalize_greek(root)
+        map_text(root, lambda s: s.translate(GREEK_VARIANTS))
         s, self.hyphens = dehyphenate(etree.tostring(root, encoding='unicode'))
         root = etree.fromstring(spaced_hyphens(s).encode('utf-8'))
         merge_empty_tables(root)
         fill_tables(root, config)
-        en_dashes(root)
-        ellipses(root)
+        text = root.find(TEI + 'text')
+        # ranges and the Gedankenstrich as in present-day German typesetting
+        map_text(text, lambda s: s.replace('—', '–'))
+        map_text(text, ellipses)
         if config.get('marks_after_stop'):
             marks_after_stop(root)
         for variant in variants:

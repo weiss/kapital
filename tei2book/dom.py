@@ -24,6 +24,16 @@ def text_of(e):
     return ' '.join(''.join(e.itertext()).split())
 
 
+def map_text(root, change):
+    """Pass every piece of text in a tree through a function."""
+    for e in root.iter():
+        if isinstance(e.tag, str):
+            if e.text:
+                e.text = change(e.text)
+            if e.tail:
+                e.tail = change(e.tail)
+
+
 def remove_keep_tail(e):
     """Remove an element, but not the text after it."""
     parent, prev, tail = e.getparent(), e.getprevious(), e.tail or ''

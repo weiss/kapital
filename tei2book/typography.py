@@ -4,11 +4,13 @@ import re
 
 from lxml import etree
 
-from .dom import ASCII_SPACE, H, rstrip_end
+from .dom import ASCII_SPACE, H, classes, map_text, rstrip_end
+from .setoff import BLOCK_LINES
 from .words import LETTER
 
 FRACTIONS = '½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞'
 NARROW = re.compile(r'(?:\S|\u202f)*\u202f(?:\S|\u202f)*')
+FLOW = tuple(H + t for t in ('p', 'div', 'table', 'blockquote'))
 PRIME_MARKS = {1: '′', 2: '″', 3: '″′'}
 
 
@@ -68,9 +70,7 @@ def wrap_narrow(root):
 
 def split_displays(root):
     for p in list(root.iter(H + 'p')):
-        disp = next(
-            (d for d in p if 'disp' in (d.get('class') or '').split()), None
-        )
+        disp = next((d for d in p if 'disp' in classes(d)), None)
         if disp is None:
             continue
         before = list(p)[: p.index(disp)]
@@ -86,6 +86,90 @@ def split_displays(root):
             head.append(b)
         p.attrib.pop('id', None)
         p.set('class', ' '.join(filter(None, [p.get('class'), 'cont'])))
+
+
+def text_before(e):
+    """The text between an element and the one before it."""
+    prev = e.getprevious()
+    return prev.tail if prev is not None else e.getparent().text
+
+
+def trim_double_spaces(root):
+    """Of two spaces around a page break or at the start of an emphasis only
+    the first stays."""
+    for e in root.iter(H + 'span'):
+        if e.get('class') != 'pb' or not (e.tail or '').startswith(' '):
+            continue
+        first, prev = e, e.getprevious()
+        while prev is not None and prev.get('class') == 'pb' and not prev.tail:
+            first, prev = prev, prev.getprevious()
+        before = text_before(first)
+        if before is None or before.endswith(' '):
+            e.tail = e.tail.lstrip()
+    for e in root.iter(H + 'em', H + 'i'):
+        if len(e) == 0 and (e.text or '').startswith(' '):
+            if (text_before(e) or '').endswith(' '):
+                e.text = e.text.lstrip()
+
+
+def trim_blocks(root):
+    """No spaces at the start and end of a block, also after page breaks that
+    open it."""
+    for e in root.iter(
+        *(H + t for t in ('p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'td'))
+    ):
+        # the figure spaces that align the numbers of a table column stay
+        ws = ASCII_SPACE if e.tag == H + 'td' else None
+        if e.text:
+            e.text = e.text.lstrip(ws)
+        if not (e.text or '').strip():
+            for c in e:
+                if c.get('class') != 'pb' or c.text:
+                    break
+                c.tail = (c.tail or '').lstrip(ws) or None
+                if c.tail:
+                    break
+        rstrip_end(e, ws)
+
+
+def trim_lines(root):
+    """No spaces around line breaks and set-off lines; an operator after a
+    formula stays with it."""
+    for br in root.iter(H + 'br'):
+        if br.tail:
+            br.tail = br.tail.lstrip()
+    for sp in root.iter(H + 'span'):
+        if (sp.get('class') or '').startswith('rek') and sp.tail:
+            sp.tail = re.sub('^ ([+=—-]) ', '\u00a0\\1 \u00a0', sp.tail)
+    for sp in root.iter(H + 'span'):
+        if sp.get('class') in BLOCK_LINES:
+            if sp.text:
+                sp.text = sp.text.lstrip()
+            rstrip_end(sp)
+            prev = sp.getprevious()
+            if prev is not None and prev.tail:
+                prev.tail = prev.tail.rstrip()
+            elif prev is None and sp.getparent().text:
+                sp.getparent().text = sp.getparent().text.rstrip()
+            if sp.tail:
+                sp.tail = sp.tail.lstrip()
+
+
+def drop_empty_paragraphs(root):
+    """Remove paragraphs without text; their page breaks go to the block that
+    follows."""
+    for p in list(root.iter(H + 'p')):
+        if ''.join([p.text or ''] + [c.tail or '' for c in p]).strip():
+            continue
+        if not len(p):
+            p.getparent().remove(p)
+        elif all(c.get('class') == 'pb' for c in p):
+            nxt = p.getnext()
+            if nxt is not None and nxt.tag in FLOW:
+                for c in reversed(list(p)):
+                    nxt.insert(0, c)
+                    c.tail = None
+                p.getparent().remove(p)
 
 
 def nbsp_rules(signs, units, fraction_units, compounds, symbol):
@@ -156,115 +240,23 @@ class Typography:
             lambda m: m.group(1) + PRIME_MARKS[len(m.group(2))], s
         )
 
+    def spaces(self, s):
+        s = self.primes(re.sub(r'[ \t\r\n]+', ' ', s))
+        for rx, rep in self.rules:
+            s = rx.sub(rep, s)
+        return s
+
     def tidy(self, root):
         split_displays(root)
-        for e in root.iter():
-            if not isinstance(e.tag, str):
-                continue
-            for attr in ('text', 'tail'):
-                v = getattr(e, attr)
-                if v:
-                    v = re.sub(r'[ \t\r\n]+', ' ', v)
-                    v = self.primes(v)
-                    for rx, rep in self.rules:
-                        v = rx.sub(rep, v)
-                    setattr(e, attr, v)
+        map_text(root, self.spaces)
         for e in root.iter(H + 'span'):
             if e.get('class') == 'frac' and re.match(
                 rf' [%{self.signs}]', e.tail or ''
             ):
                 e.tail = '\u00a0' + e.tail[1:]
-        for e in root.iter(H + 'span'):
-            if e.get('class') != 'pb' or not (e.tail or '').startswith(' '):
-                continue
-            prev = e.getprevious()
-            while (
-                prev is not None and prev.get('class') == 'pb' and not prev.tail
-            ):
-                prev = prev.getprevious()
-            before = prev.tail if prev is not None else e.getparent().text
-            if before is None or before.endswith(' '):
-                e.tail = e.tail.lstrip()
-        for e in root.iter():
-            if (
-                isinstance(e.tag, str)
-                and len(e) == 0
-                and e.text
-                and e.text.startswith(' ')
-                and e.tag in (H + 'em', H + 'i')
-            ):
-                prev = e.getprevious()
-                before = prev.tail if prev is not None else e.getparent().text
-                if before and before.endswith(' '):
-                    e.text = e.text.lstrip()
-        for e in root.iter(
-            H + 'p',
-            H + 'h1',
-            H + 'h2',
-            H + 'h3',
-            H + 'h4',
-            H + 'h5',
-            H + 'h6',
-            H + 'div',
-            H + 'td',
-        ):
-            # the figure spaces that align the numbers of a table column stay
-            ws = ASCII_SPACE if e.tag == H + 'td' else None
-            if e.text:
-                e.text = e.text.lstrip(ws)
-            k = 0
-            while (
-                k < len(e)
-                and e[k].get('class') == 'pb'
-                and not e[k].text
-                and not (e.text or '').strip()
-            ):
-                if e[k].tail:
-                    e[k].tail = e[k].tail.lstrip(ws)
-                    if e[k].tail:
-                        break
-                k += 1
-            rstrip_end(e, ws)
-        for br in root.iter(H + 'br'):
-            if br.tail:
-                br.tail = br.tail.lstrip()
-        for sp in root.iter(H + 'span'):
-            if (
-                (sp.get('class') or '').startswith('rek')
-                and sp.tail
-                and re.match(r' [+=—-] ', sp.tail)
-            ):
-                sp.tail = '\u00a0' + sp.tail[1:3] + '\u00a0' + sp.tail[3:]
-        for sp in root.iter(H + 'span'):
-            if sp.get('class') in ('c', 'et', 'right'):
-                if sp.text:
-                    sp.text = sp.text.lstrip()
-                rstrip_end(sp)
-                prev = sp.getprevious()
-                if prev is not None and prev.tail:
-                    prev.tail = prev.tail.rstrip()
-                elif prev is None and sp.getparent().text:
-                    sp.getparent().text = sp.getparent().text.rstrip()
-                if sp.tail:
-                    sp.tail = sp.tail.lstrip()
-        for p in list(root.iter(H + 'p')):
-            if not len(p) and not (p.text or '').strip():
-                p.getparent().remove(p)
-            elif (
-                all(c.get('class') == 'pb' for c in p)
-                and not (p.text or '').strip()
-                and not any((c.tail or '').strip() for c in p)
-            ):
-                nxt = p.getnext()
-                if nxt is not None and nxt.tag in (
-                    H + 'p',
-                    H + 'div',
-                    H + 'table',
-                    H + 'blockquote',
-                ):
-                    for c in reversed(list(p)):
-                        nxt.insert(0, c)
-                        c.tail = None
-                    p.getparent().remove(p)
+        trim_double_spaces(root)
+        trim_blocks(root)
+        trim_lines(root)
+        drop_empty_paragraphs(root)
         join_centered(root)
         wrap_narrow(root)

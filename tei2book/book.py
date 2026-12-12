@@ -11,7 +11,7 @@ from lxml import etree
 from .convert import Converter, link_page
 from .dom import EPT, TEI, H, add_text, el, local, text_of, xhtml_doc
 from .notice import Notice
-from .source import read_part
+from .source import Part
 from .typography import Typography
 
 
@@ -25,17 +25,11 @@ class Book:
         self.files = []
         self.file_seq = 0
         self.first_body = None
-        self.stats = Counter()
-        self.merged = 0
         self.note_groups = []
         self.notes_files = []
         self.note_file = {}
-        for part in vol['parts']:
-            root, merged, hyphens = read_part(part, vol.get('variants', ()))
-            self.merged += merged
-            self.stats.update(hyphens)
-            part['root'] = root
-            part['header'] = root.find(TEI + 'teiHeader')
+        variants = vol.get('variants', ())
+        self.parts = [Part(config, variants) for config in vol['parts']]
 
     def name(self, stem=None):
         self.file_seq += 1
@@ -83,8 +77,8 @@ class Book:
     # -- front ------------------------------------------------------------
 
     def run(self):
-        for part in self.vol['parts']:
-            self.C.start_part(part)
+        for part in self.parts:
+            self.C.part = part
             self.front(part)
             self.body(part)
             self.back(part)
@@ -140,7 +134,7 @@ class Book:
 
     def front(self, part):
         C = self.C
-        fr = part['root'].find(f'.//{TEI}front')
+        fr = part.root.find(f'.//{TEI}front')
         for c in fr:
             tag = local(c)
             if tag == 'pb' and c.get('n'):
@@ -165,7 +159,7 @@ class Book:
     def titlepage(self, part, tp):
         C = self.C
         name = self.name('titel')
-        if part is self.vol['parts'][0]:
+        if part is self.parts[0]:
             self.title_file = name
         html, body = self.start(name, 'Titel', 'titlepage')
         sec = el(body, 'section', 'titlepage')
@@ -193,8 +187,8 @@ class Book:
                 n_imprint += 1
                 C.inline(c, p, n_imprint == 1)
         etree.strip_tags(sec, H + 'em', H + 'strong')
-        if part.get('toc_title'):
-            C.toc_front.append((1, part['toc_title'], name, 'titel'))
+        if part.config.get('toc_title'):
+            C.toc_front.append((1, part.config['toc_title'], name, 'titel'))
         self.finish(name, html, body)
 
     def dedication(self, div):
@@ -215,7 +209,7 @@ class Book:
     def contents(self, part, div):
         C = self.C
         name = self.name('inhalt')
-        if part is self.vol['parts'][0]:
+        if part is self.parts[0]:
             self.contents_file = name
         html, body = self.start(
             name,
@@ -223,12 +217,12 @@ class Book:
             'contents',
         )
         sec = el(body, 'section', 'orig-toc')
-        n = self.vol['parts'].index(part)
+        n = self.parts.index(part)
         hid = f'inhalt-{n + 1}' if n else 'inhalt'
         h = C.new_block(sec, 'h1', id=hid)
         C.inline(div.find(TEI + 'head'), h)
         etree.strip_tags(h, H + 'em', H + 'strong')
-        C.toc_front.append((1, part['toc_contents'], name, hid))
+        C.toc_front.append((1, part.config['toc_contents'], name, hid))
         t = el(sec, 'table', 'toc')
         stack, pending = [], []
         for c in div.find(TEI + 'list'):
@@ -298,7 +292,7 @@ class Book:
             tdp = el(tr, 'td', 'pg')
             if ref is not None:
                 pg = re.split(r'[—–-]', ref.text.strip())[0].strip()
-                href = f'@@PAGE:{part["prefix"]}{pg}@@'
+                href = f'@@PAGE:{part.config["prefix"]}{pg}@@'
                 el(td, 'a', href=href).text = label
                 el(tdp, 'a', href=href).text = ref.text.strip()
             else:
@@ -310,7 +304,7 @@ class Book:
     def body(self, part):
         C = self.C
         patterns = self.vol['patterns']
-        body_el = part['root'].find(f'.//{TEI}body')
+        body_el = part.root.find(f'.//{TEI}body')
         buch = body_el.find(TEI + 'div')
         for c in body_el:
             if c is buch:
@@ -358,10 +352,8 @@ class Book:
                             self.book_heading(part, buch_head, sec)
                             first = False
                         hid = f'g{self.file_seq}'
-                        skip = any(
-                            htxt.startswith(s) for s in part.get('toc_skip', ())
-                        )
-                        C.heading(head, sec, 2, hid, toc=not skip)
+                        toc = part.in_contents(head)
+                        C.heading(head, sec, 2, hid, toc)
                         C.flow(pre, sec)
                     C.div(node, sec)
                     self.finish(name, html, body)
@@ -378,16 +370,12 @@ class Book:
                     sys.exit(f'content between sections: {t}')
 
     def book_heading(self, part, buch_head, sec):
-        skip = any(
-            text_of(buch_head).startswith(s) for s in part.get('toc_skip', ())
-        )
-        self.C.heading(
-            buch_head, sec, 1, f'buch{self.file_seq}', toc=not skip, cls='book'
-        )
+        hid, toc = f'buch{self.file_seq}', part.in_contents(buch_head)
+        self.C.heading(buch_head, sec, 1, hid, toc, cls='book')
 
     def back(self, part):
         C = self.C
-        bk = part['root'].find(f'.//{TEI}back')
+        bk = part.root.find(f'.//{TEI}back')
         divs = [c for c in bk if local(c) == 'div']
         if not divs:
             return
@@ -418,7 +406,7 @@ class Book:
                 for it in c.iter(TEI + 'item'):
                     item = el(d, 'div', 'item')
                     C.inline(it, item)
-                    link_page(item, part['prefix'])
+                    link_page(item, part.config['prefix'])
             elif local(c) == 'div' and c.get('type') == 'imprint':
                 if sec is None:
                     last_html = self.files[-1][1]
@@ -444,7 +432,7 @@ class Book:
         sec = el(body, 'section', 'chapter notice')
         el(sec, 'h1', id='notiz').text = 'Editorische Notiz'
         self.C.toc.append((1, 'Editorische Notiz', name, 'notiz'))
-        Notice(sec, self.vol, self.pdf).write()
+        Notice(sec, self.vol, self.parts, self.pdf).write()
         self.finish(name, html, body)
 
 

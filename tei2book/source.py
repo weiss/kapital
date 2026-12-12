@@ -8,7 +8,7 @@ from collections import Counter
 from lxml import etree
 
 from . import languages, tables
-from .dom import TEI, TEI_NS, XML, local, remove_keep_tail
+from .dom import TEI, TEI_NS, XML, local, remove_keep_tail, text_of
 from .words import LETTER
 
 GREEK_VARIANTS = str.maketrans(
@@ -205,13 +205,13 @@ def lift_table(tab):
         tab.tail = rest.tail
 
 
-def fill_tables(root, part):
+def fill_tables(root, config):
     """Name the tables the DTA left empty after the table list of the part;
     those transcribed in tab-<name>.txt take the place of the empty ones."""
     empty = [t for t in root.iter(TEI + 'table') if is_empty_table(t)]
-    for tab, tid in zip(empty, part.get('tables') or ()):
+    for tab, tid in zip(empty, config.get('tables') or ()):
         tab.set('_tid', tid)
-        src = part['table_dir'] / f'tab-{tid}.txt'
+        src = config['table_dir'] / f'tab-{tid}.txt'
         if not src.exists():
             continue
         if tab.getparent().tag == TEI + 'hi':
@@ -221,7 +221,7 @@ def fill_tables(root, part):
             for note in [
                 x for x in t.iter(TEI + 'note') if not len(x) and not x.text
             ]:
-                n, inner = part['table_notes'][tid][:2]
+                n, inner = config['table_notes'][tid][:2]
                 filled = etree.fromstring(
                     f'<note xmlns="{TEI_NS}" place="foot"'
                     f' n="{n}">{inner}</note>'
@@ -306,29 +306,42 @@ def dehyphenate(s):
     return pat.sub(repl, s), stats
 
 
-def read_part(part, variants=()):
-    """The TEI tree of a part, ready for conversion, with the number of merged
-    notes and the counts of hyphenations by treatment."""
-    raw = part['tei'].read_text(encoding='utf-8')
-    part['empty_formulas'] = raw.count('<formula/>')
-    raw = apply_raw_fixes(raw, part.get('raw_fixes', ()))
-    if part.get('raw_hook'):
-        raw = part['raw_hook'](raw)
-    root = etree.fromstring(raw.encode('utf-8'))
-    merged = merge_note_chains(root)
-    if part.get('struct_hook'):
-        part['struct_hook'](root)
-    normalize_greek(root)
-    s, hyphens = dehyphenate(etree.tostring(root, encoding='unicode'))
-    root = etree.fromstring(spaced_hyphens(s).encode('utf-8'))
-    merge_empty_tables(root)
-    fill_tables(root, part)
-    en_dashes(root)
-    ellipses(root)
-    if part.get('marks_after_stop'):
-        marks_after_stop(root)
-    for variant in variants:
-        variant.transform(root, part)
-    languages.mark(root)
-    annotate_pages(root)
-    return root, merged, hyphens
+class Part:
+    """A part with its configuration, its TEI tree, ready for conversion, and
+    what the converter notes for the editorial notice."""
+
+    def __init__(self, config, variants=()):
+        self.config = config
+        raw = config['tei'].read_text(encoding='utf-8')
+        self.empty_formulas = raw.count('<formula/>')
+        raw = apply_raw_fixes(raw, config.get('raw_fixes', ()))
+        if config.get('raw_hook'):
+            raw = config['raw_hook'](raw)
+        root = etree.fromstring(raw.encode('utf-8'))
+        self.merged_notes = merge_note_chains(root)
+        if config.get('struct_hook'):
+            config['struct_hook'](root)
+        normalize_greek(root)
+        s, self.hyphens = dehyphenate(etree.tostring(root, encoding='unicode'))
+        root = etree.fromstring(spaced_hyphens(s).encode('utf-8'))
+        merge_empty_tables(root)
+        fill_tables(root, config)
+        en_dashes(root)
+        ellipses(root)
+        if config.get('marks_after_stop'):
+            marks_after_stop(root)
+        for variant in variants:
+            variant.transform(root, config)
+        languages.mark(root)
+        annotate_pages(root)
+        self.root = root
+        self.header = root.find(TEI + 'teiHeader')
+
+        self.text_tables = []  # page, facsimile page, number in the print
+        self.formula_pages = []
+        self.figure_page = None
+
+    def in_contents(self, head):
+        """Whether the table of contents lists a heading."""
+        skip = self.config.get('toc_skip', ())
+        return not text_of(head).startswith(tuple(skip))

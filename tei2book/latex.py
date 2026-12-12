@@ -1002,13 +1002,13 @@ class TeX:
         return '\n'.join(out) + '\n'
 
     def imprint(self):
-        vol, parts = self.book.vol, self.book.vol['parts']
+        vol = self.book.vol
         version = build_version()
         urls = ', '.join(
             r'\url{'
-            + text_of(p['header'].find(f'.//{TEI}idno[@type="URLWeb"]'))
+            + text_of(p.header.find(f'.//{TEI}idno[@type="URLWeb"]'))
             + '}'
-            for p in parts
+            for p in self.book.parts
         )
         return (
             '\n'.join(

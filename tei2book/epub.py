@@ -315,14 +315,15 @@ def cover_doc(vol):
     return html
 
 
-def opf_doc(vol, uid, now, items, spine):
+def opf_doc(book, uid, now, items, spine):
+    vol = book.vol
     urn = f'.//{TEI}idno[@type="URN"]'
     sources = '\n'.join(
         f'    <dc:source id="src{i}">'
-        f'{text_of(p["header"].find(urn))}</dc:source>\n'
+        f'{text_of(p.header.find(urn))}</dc:source>\n'
         f'    <meta refines="#src{i}"'
         ' property="source-of">pagination</meta>'
-        for i, p in enumerate(vol['parts'], 1)
+        for i, p in enumerate(book.parts, 1)
     )
     version = build_version()
     version_meta = (
@@ -467,4 +468,4 @@ def package(book, out):
             '<item id="ncx" href="toc.ncx"'
             ' media-type="application/x-dtbncx+xml"/>'
         )
-        put('OEBPS/content.opf', opf_doc(vol, uid, now, opf_items, spine))
+        put('OEBPS/content.opf', opf_doc(book, uid, now, opf_items, spine))

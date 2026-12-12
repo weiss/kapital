@@ -25,8 +25,8 @@ def main():
     for band in ('1', '2', '3'):
         book = Book(load_volume(edition, band, []))
         book.run()
-        for part in book.vol['parts']:
-            for e in part['root'].find(TEI + 'text').iter():
+        for part in book.parts:
+            for e in part.root.find(TEI + 'text').iter():
                 if isinstance(e.tag, str):
                     for v in (e.text, e.tail):
                         if v:

@@ -31,9 +31,10 @@ def greek_spans(root):
 
 
 class Notice:
-    def __init__(self, sec, vol, pdf):
+    def __init__(self, sec, vol, parts, pdf):
         self.sec = sec
         self.vol = vol
+        self.parts = parts
         self.pdf = pdf
 
     def write(self):
@@ -70,12 +71,11 @@ class Notice:
     def sources(self):
         vol = self.vol
         self.heading('Textgrundlage')
-        for part in vol['parts']:
-            header = part['header']
+        for part in self.parts:
 
             def field(tag, **attrs):
                 test = ''.join(f'[@{k}="{v}"]' for k, v in attrs.items())
-                return text_of(header.find(f'.//{TEI}{tag}{test}'))
+                return text_of(part.header.find(f'.//{TEI}{tag}{test}'))
 
             self.para(
                 vol['citation'].format(
@@ -175,45 +175,45 @@ class Notice:
         )
 
     def gaps(self):
-        parts = self.vol['parts']
         if any(
-            p['formula_pages']
-            or p['figure_page']
-            or p['text_tables']
-            or p.get('table_notes')
-            for p in parts
+            p.formula_pages
+            or p.figure_page
+            or p.text_tables
+            or p.config.get('table_notes')
+            for p in self.parts
         ):
             self.heading('Lücken der Vorlage, nach dem Faksimile ergänzt')
-        for part in parts:
-            if part['formula_pages']:
+        for part in self.parts:
+            if part.formula_pages:
                 self.formulas(part)
-            if part['figure_page']:
-                note = part['figure']['note']
-                self.para(note.format(part['figure_page']))
-            if part.get('table_notes'):
+            if part.figure_page:
+                note = part.config['figure']['note']
+                self.para(note.format(part.figure_page))
+            if part.config.get('table_notes'):
                 self.table_notes(part)
-            if part['text_tables']:
+            if part.text_tables:
                 self.tables(part)
 
     def formulas(self, part):
-        pre = part['prefix']
+        pre = part.config['prefix']
         pages = ', '.join(
-            pre + str(x) for x in sorted(set(map(int, part['formula_pages'])))
+            pre + str(x) for x in sorted(set(map(int, part.formula_pages)))
         )
         self.para(
-            f'{part["empty_formulas"]} Formelfelder{part.get("part_label", "")}'
+            f'{part.empty_formulas} Formelfelder'
+            f'{part.config.get("part_label", "")}'
             f' sind in der DTA-Transkription leer geblieben (S. {pages}). Sie'
             ' sind hier nach dem Faksimile des DTA nachgesetzt, einschließlich'
             ' der Satzweise des Drucks.'
-            + part.get('formula_note', '')
-            + ('' if self.pdf else part.get('formula_note_epub', ''))
+            + part.config.get('formula_note', '')
+            + ('' if self.pdf else part.config.get('formula_note_epub', ''))
         )
 
     def table_notes(self, part):
-        pre = part['prefix']
+        pre = part.config['prefix']
         tn = sorted(
-            part['table_notes'].items(),
-            key=lambda kv: part['tables'].index(kv[0]),
+            part.config['table_notes'].items(),
+            key=lambda kv: part.config['tables'].index(kv[0]),
         )
 
         def page(tid, v):
@@ -225,7 +225,7 @@ class Notice:
         one = len(tn) == 1
         self.para(
             f'{"Eine Fußnote" if one else f"{len(tn)} Fußnoten"}'
-            f'{part.get("part_label", "")},'
+            f'{part.config.get("part_label", "")},'
             f' deren {"Marke in einer" if one else "Marken in den"}'
             f' nicht transkribierten Tabelle{"" if one else "n"}'
             f' {"steht, fehlt" if one else "stehen, fehlen"} in der'
@@ -235,7 +235,7 @@ class Notice:
 
     def page_list(self, part):
         """The pages with transcribed tables, linked to the facsimile."""
-        pages = {(page, facs) for page, facs, _ in part['text_tables']}
+        pages = {(page, facs) for page, facs, _ in part.text_tables}
         p = el(self.sec, 'p', 'pagelist')
         for i, (page, facs) in enumerate(
             sorted(pages, key=lambda x: int(x[1]))
@@ -243,18 +243,20 @@ class Notice:
             if i:
                 add_text(p, ', ')
             el(
-                p, 'a', href=self.vol['facsimile'].format(part['dir'], facs)
-            ).text = f'S.\u00a0{part["prefix"]}{page}'
+                p,
+                'a',
+                href=self.vol['facsimile'].format(part.config['dir'], facs),
+            ).text = f'S.\u00a0{part.config["prefix"]}{page}'
 
     def tables(self, part):
-        pre, texts = part['prefix'], part['text_tables']
+        pre, texts = part.config['prefix'], part.text_tables
         self.para(
             f'{sum(c for _, _, c in texts)}'
-            f' Tabellen{part.get("part_label", "")}, die das DTA nicht'
+            f' Tabellen{part.config.get("part_label", "")}, die das DTA nicht'
             ' transkribiert hat, sind nach dem Faksimile abgeschrieben'
             ' und neu gesetzt: mit waagerechten Linien allein und mit'
             ' waagerechten Spaltenköpfen, wo der Druck sie stürzt.'
-            + part.get('text_table_note', '')
+            + part.config.get('text_table_note', '')
             + ' Seiten:'
         )
         self.page_list(part)
@@ -264,7 +266,7 @@ class Notice:
                 c.get('_corr'),
                 c.get('_sic'),
             )
-            for c in part['root'].iter(TEI + 'cell')
+            for c in part.root.iter(TEI + 'cell')
             if c.get('_sic')
         ]
         if fixed:

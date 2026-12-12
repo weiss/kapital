@@ -94,21 +94,14 @@ class Converter:
         self.table_widths = []
         self.part = None
 
-    def start_part(self, part):
-        self.part = part
-        part['text_tables'] = []
-        part['formula_pages'] = []
-        part['formula_index'] = 0
-        part['figure_page'] = None
-
     # -- pages ------------------------------------------------------------
 
     def page_label(self, n):
-        return self.part['prefix'] + n.strip('[]')
+        return self.part.config['prefix'] + n.strip('[]')
 
     def page_anchor(self, parent, n):
         label = self.page_label(n)
-        pid = 'p' + self.part['idp'] + n.strip('[]')
+        pid = 'p' + self.part.config['idp'] + n.strip('[]')
         sp = el(parent, 'span', 'pb', id=pid, role='doc-pagebreak')
         sp.set('aria-label', label)
         sp.set(EPT, 'pagebreak')
@@ -240,11 +233,9 @@ class Converter:
         if c.get('notation') == 'TeX':
             render_tex(c.text or '', out)
             return
-        part = self.part
         idx = int(c.get('_idx'))
-        part['formula_index'] += 1
-        part['formula_pages'].append(c.get('_page'))
-        formulas = part.get('formulas') or []
+        self.part.formula_pages.append(c.get('_page'))
+        formulas = self.part.config.get('formulas') or []
         if idx >= len(formulas):
             sys.exit(f'formula on p. {c.get("_page")} not supplied')
         src = formulas[idx]
@@ -278,9 +269,9 @@ class Converter:
                 el(wrap, 'span', f'lf-s w{length}').text = '\u00a0'
 
     def figure(self, c, out):
-        self.part['figure_page'] = c.get('_page')
+        self.part.figure_page = c.get('_page')
         box = el(out, 'span', 'arbeitstage')
-        for label, segs in self.part['figure']['rows']:
+        for label, segs in self.part.config['figure']['rows']:
             row = el(box, 'span', 'at-row')
             el(row, 'span', 'at-lab').text = label
             self.line_figure(row, segs)
@@ -384,7 +375,7 @@ class Converter:
                 item = el(d, 'div', 'item')
                 self.inline(c, item)
                 if corr:
-                    link_page(item, lst.get('n', self.part['prefix']))
+                    link_page(item, lst.get('n', self.part.config['prefix']))
             elif tag == 'pb' and c.get('n'):
                 self.page_anchor(d, c.get('n'))
 
@@ -419,7 +410,7 @@ class Converter:
                 rstrip_end(td)
 
     def text_table(self, tab, parent):
-        self.part['text_tables'].append(
+        self.part.text_tables.append(
             (tab.get('_page'), tab.get('_facs'), int(tab.get('_count', '0')))
         )
         types = tab.get('_cols').split()
@@ -520,7 +511,7 @@ class Converter:
 
     def heading(self, head, parent, level, hid, toc=True, cls=None):
         h = self.new_block(parent, f'h{min(level, 6)}', cls, id=hid)
-        self.inline(head, h, br=level <= self.part['br_levels'])
+        self.inline(head, h, br=level <= self.part.config['br_levels'])
         etree.strip_tags(h, H + 'em', H + 'strong')
         for extra in h.findall(H + 'br')[1:]:
             add_text_before = extra.getprevious()
@@ -540,16 +531,12 @@ class Converter:
         level = int(d.get('n', '2'))
         head = d.find(TEI + 'head')
         if head is not None:
-            skip = any(
-                text_of(head).startswith(s)
-                for s in self.part.get('toc_skip', ())
-            )
             self.heading(
                 head,
                 parent,
                 level,
                 f'h{len(self.toc) + len(self.toc_front) + 1}_{self.note_seq}',
-                toc=not skip,
+                toc=self.part.in_contents(head),
             )
         self.flow(d, parent)
 
@@ -558,6 +545,6 @@ class Converter:
         for n in list(h.iter(TEI + 'note')) + list(h.iter(TEI + 'sic')):
             remove_keep_tail(n)
         txt = text_of(h).rstrip('.')
-        for old, new in self.part.get('toc_fixes', ()):
+        for old, new in self.part.config.get('toc_fixes', ()):
             txt = txt.replace(old, new)
         self.toc.append((level, self.primes(txt), self.file, hid))

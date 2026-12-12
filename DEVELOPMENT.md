@@ -1,9 +1,9 @@
 # Selbst bauen und erweitern
 
 Aus den TEI-Dateien des Deutschen Textarchivs (DTA) entstehen mit Python die
-EPUBs und über LuaLaTeX die PDFs. Zum Bauen genügt der erste Abschnitt; wer Text
-oder Code ändern will, liest bis „Ändern und erweitern“, der Rest ist zum
-Nachschlagen.
+EPUBs und über LuaLaTeX die PDFs. Zum Bauen genügt der erste Abschnitt, die
+Konfiguration der Bände am Ende ist zum Nachschlagen. Nach welchen Regeln Text,
+Satz und Rechtschreibung bearbeitet sind, steht in [EDITORIAL.md](EDITORIAL.md).
 
 ## Bauen
 
@@ -101,10 +101,8 @@ Ersetzungen im XML-Text, `(alt, neu)`, und stehen in `errata.py`
 Suchtext muss genau einmal vorkommen, bei `(alt, neu, n)` genau n-mal; sonst
 bricht der Bau ab. Danach die [Wortlisten](#wortlisten) neu erzeugen.
 
-Berichtigt werden Druckfehler in Schreibung und Satz, außerdem Zahlen, die der
-Rechengang an der Stelle selbst als Druckfehler ausweist („100/150 = 66⅓ %“).
-Nicht berichtigt wird, wo erst der Gedankengang ein anderes Wort oder Zeichen
-verlangt.
+Was berichtigt wird und was nicht, steht in
+[EDITORIAL.md](EDITORIAL.md#textkorrekturen).
 
 Zum Nachsehen und Aktualisieren (`<id>` ist der Name der Quelldatei ohne
 `.xml`):
@@ -117,6 +115,46 @@ Zum Nachsehen und Aktualisieren (`<id>` ist der Name der Quelldatei ohne
   Browser, weil die Seite JavaScript verlangt. Nach einer Aktualisierung
   `SHA256SUMS` erneuern und neu bauen; Korrekturen, die nicht mehr passen,
   brechen den Bau ab.
+
+### Heutige Rechtschreibung ändern
+
+Die [Regeln](EDITORIAL.md#heutige-rechtschreibung) der Variante `modern`
+verteilen sich auf drei Stellen:
+
+- **Einzelne Wörter:** `variants/modern_map.json`, erzeugt (siehe
+  [Wortlisten](#wortlisten)). Einzelentscheidungen und Muster für Wortfamilien
+  (Brod, Frohn, allmälig) in `variants/modern_overrides.py` haben Vorrang.
+- **Regeln nach dem Zusammenhang:** `variants/modern.py`. Sie sehen eine Zeile
+  der Vorlage und, über Zeilen- und Seitenumbrüche hinweg, die folgende, aber
+  nicht über Auszeichnungen (Sperrung, Indizes) hinweg.
+- **Einzelstellen:** `variants/modern_spots.py`, jede einzeln geprüft:
+  Schreibungen (`SPELLINGS`) und Kommas (`COMMAS`) als genaue Ersetzungen,
+  reguläre Ausdrücke für Stellen an einer Auszeichnung (`EDGES`), Ausnahmen bei
+  Zahlen (`THOUSANDS`, `KEEP`).
+
+Der Bau der EPUBs protokolliert alle Änderungen in `modern-changes-<teil>.tsv`
+im Ausgabeverzeichnis. Dort zeigt sich, ob eine Ersetzung greift.
+
+### Wortlisten
+
+`variants/modern_map.json` enthält die Umschreibungen einzelner Wörter,
+`editions/erstausgaben/words.json` die Wörter, an denen der Konverter in beiden
+Fassungen fremdsprachige Stellen erkennt. Beide entstehen zusammen aus allen
+Wortformen der drei Bände:
+
+```sh
+python3 tools/dump_vocab.py build/vocab.json
+python3 tools/mk_modern_map.py build/vocab.json
+```
+
+Das braucht `pip install wordfreq spylls` und das deutsche Wörterbuch
+`de_DE_frami.dic`/`.aff` aus
+[LibreOffice/dictionaries](https://github.com/LibreOffice/dictionaries/tree/master/de)
+in `build/`. Wie das Skript vorgeht, beschreibt es in seinem Kopf.
+
+Nach Textkorrekturen und nach Änderungen an `variants/modern_overrides.py` beide
+Skripte neu laufen lassen. Der Bau erinnert nicht daran: Die Tabelle enthält nur
+Wörter, die sich ändern; eine neue Wortform ohne Eintrag bleibt, wie sie ist.
 
 ### Umschläge ändern
 
@@ -173,6 +211,27 @@ def transform(root, part):
 def adjust(vol):
     vol['principle'] = '…'
 ```
+
+## Versionen und Releases
+
+GitHub Actions bauen und prüfen bei jedem Push alle EPUBs, PDFs und
+Schutzumschläge (`ci.yml`); die Schutzumschläge liegen nur dort, als Artefakt
+`umschlaege`. Ein Tag der Form `X.Y.Z` erzeugt ein Release (`release.yml`) mit
+den EPUBs als `marx-kapital-<band>-<jahr>[-modern].epub` und den PDFs als
+`marx-kapital-<band>[.<teil>]-<jahr>[-modern].pdf`.
+
+Versionen 0.Y.Z sind Vorabfassungen. Ab 1.0.0 zählt Z reine Korrekturen, Y
+weitergehende Überarbeitungen; ein neues X steht für eine wesentlich geänderte
+Edition.
+
+Die Version kommt aus `git describe --tags --dirty` (oder `VERSION=…`) und steht
+mit dem Datum im Impressum der PDFs, unter der editorischen Notiz und in den
+EPUB-Metadaten (`schema:version`).
+
+Mit gesetztem `SOURCE_DATE_EPOCH` sind die EPUBs bitgenau reproduzierbar:
+Erstelldatum in der Notiz, `dcterms:modified` und Zeitstempel im ZIP. Das
+Makefile setzt die Variable in einem Git-Checkout auf die Zeit des letzten
+Commits. Die Buch-ID ist eine UUIDv5 aus Edition, Band und Varianten.
 
 ## Konfiguration der Bände
 
@@ -252,137 +311,6 @@ Total | 27 | £<note/>  Marke der Fußnote aus `table_notes`
   Dreiergruppen. Ohne `@`-Zeile ergeben sich die Spaltenarten aus dem Inhalt.
 - **Leerzeile:** Hier beginnt eine weitere Tabelle an derselben Stelle; so sind
   Tabellen geteilt, die für die Zeile eines Lesegeräts zu breit sind.
-- **Satz:** Linien und im Druck gestürzte Köpfe stehen waagerecht. Läuft ein
-  Eintrag über mehrere Zeilen, steht Text (l, t) oben, alles andere wie im Druck
-  auf seiner letzten Zeile.
 - **Breite:** Das EPUB wählt die Schriftgröße nach der geschätzten Breite
   (`TABLE_SIZES`, `TABLE_LINE` in `tei2book/convert.py`); der Bau meldet
-  Tabellen, die auch im kleinsten Grad zu breit bleiben. Im PDF ragen zu breite
-  Tabellen bis 3 mm in den Bundsteg und sonst nach außen, notfalls verkleinert.
-- **Berichtigt** ist nur, was der Rechengang oder die Schreibweise der Tabelle
-  selbst als Druckfehler ausweist; die Notiz listet diese Stellen auf.
-
-## Satzregeln
-
-Was die editorische Notiz nur zusammenfasst:
-
-- **Silbentrennung:** Ein Trennstrich am Zeilenende bleibt als Bindestrich
-  stehen, wenn das Folgewort groß beginnt, eine Konjunktion folgt („Lohn- und
-  Preisbewegung“) oder die verbundene Form im Band sonst mit Bindestrich
-  vorkommt. Alle anderen Trennungen werden aufgelöst. Die Zählung steht in der
-  Ausgabe von `tei2epub.py`.
-- **Leerzeichen:** Schmale geschützte stehen innerhalb von Abkürzungen (z. B.,
-  u. s. w.) und zwischen Zahl und £, ℔ oder % (U+2009 in `span.nobr`, weil
-  manche Reader U+202F nicht kennen), normal breite geschützte zwischen Zahl und
-  Einheit und vor Seitenzahlen.
-- **Auslassungspunkte:** Folgen von drei bis sechs gesperrten Punkten werden
-  „…“, mit geschütztem Leerzeichen am vorigen Wort; ein Punkt dicht am Wort
-  bleibt als Satzpunkt („ausbieten. … Wir“). Längere Folgen und solche vor einer
-  Zahl sind Füllpunkte in Aufstellungen und bleiben, nur ohne Umbruch.
-- **Griechisch** steht aufrecht, auch wo der Druck es kursiv setzt.
-- **Fremdsprachen:** Das DTA markiert keine Sprachen. Englische, französische
-  und italienische Zitate und Quellenangaben erkennt `tei2book/languages.py` an
-  ihren Funktionswörtern und an `words.json`: Ein Wort gilt als fremdsprachig,
-  wenn die Mehrzahl der Wörter um es herum auf der Fremdwortliste steht. Die
-  Stellen tragen im EPUB `lang`, im PDF gelten ihre Trennmuster (nur diese, ohne
-  die französischen Abstände vor Satzzeichen).
-- **Formeln** (Bd. 1): Bögen über zusammengehörigen Gliedern wie im Druck statt
-  Klammern, die Buchstaben c, v, m mit Klammer über den Beträgen.
-- **PDF:** 11 pt auf 13 pt Zeilenabstand, Fußnoten mit sieben Zeilen auf sechs
-  Textzeilen; Format 5,5 × 8,5 Zoll („Digest“), Satzspiegel nach KOMA-Script
-  (`DIV=15`, `BCOR=14mm`, Kolumnentitel im Satzspiegel). Der Einzug der Fußnoten
-  richtet sich nach der längsten Nummer des Bandes.
-
-## Variante `modern`: heutige Rechtschreibung
-
-Orthographie sowie Getrennt- und Zusammenschreibung folgen den heutigen Regeln.
-Lässt der Duden zwei Schreibungen zu, gilt die von ihm empfohlene („von Neuem“,
-„bei Weitem“), außer bei Fremdwörtern mit ph („Phantasie“, „Telegraph“,
-„Photographie“) und auf -tial/-tiell („Differentialrente“, „potentiell“). Marx'
-Wortformen und Satzbau bleiben („andren“, „verschiedne“, „geschehn“).
-
-Unverändert bleiben auch fremdsprachige Stellen und frühneuhochdeutsche Zitate
-(Luther), erkannt an typischen Wortformen innerhalb von „…“.
-
-Die Änderungen kommen aus Wortlisten, Kontextregeln und Einzelstellen. Der Bau
-der EPUBs protokolliert sie in `modern-changes-<teil>.tsv` im
-Ausgabeverzeichnis.
-
-### Wortlisten
-
-`variants/modern_map.json` enthält die Umschreibungen einzelner Wörter,
-`editions/erstausgaben/words.json` die Wörter, an denen der Konverter in beiden
-Fassungen fremdsprachige Stellen erkennt. Beide entstehen zusammen aus allen
-Wortformen der drei Bände:
-
-```sh
-python3 tools/dump_vocab.py build/vocab.json
-python3 tools/mk_modern_map.py build/vocab.json
-```
-
-Das braucht `pip install wordfreq spylls` und das deutsche Wörterbuch
-`de_DE_frami.dic`/`.aff` aus
-[LibreOffice/dictionaries](https://github.com/LibreOffice/dictionaries/tree/master/de)
-in `build/`.
-
-Nach Textkorrekturen und nach Änderungen an `variants/modern_overrides.py` beide
-Skripte neu laufen lassen. Der Bau erinnert nicht daran: Die Tabelle enthält nur
-Wörter, die sich ändern; eine neue Wortform ohne Eintrag bleibt, wie sie ist.
-
-Wie die Umschreibungen entstehen (Regeln wie th→t und -iren→-ieren, Häufigkeit
-im heutigen Deutsch, Wörterbuch), beschreibt der Kopf von
-`tools/mk_modern_map.py`. Vorrang haben die Einzelentscheidungen und die Muster
-für Wortfamilien (Brod, Frohn, allmälig) in `variants/modern_overrides.py`.
-
-### Kontextregeln
-
-In `variants/modern.py`. Sie sehen eine Zeile der Vorlage und, über Zeilen- und
-Seitenumbrüche hinweg, die folgende, aber nicht über Auszeichnungen (Sperrung,
-Indizes) hinweg.
-
-- **Wörter:** Masse oder Maße (nach „dem“, „im“, „gleichem“ …); Wortgruppen wie
-  usw., zugrunde, stattfinden, solange (als Konjunktion), so viel, jedes Mal;
-  Apostrophe (ins, aufs, Smiths).
-- **Groß** schreiben sie Substantivierungen (etwas Neues, im Allgemeinen, aufs
-  Höchste), **klein** Pronomen und Zahlwörter außerhalb des Satzanfangs (jeder,
-  alles, andre, viele), Tageszeiten (nachts) und Adjektive aus Personennamen
-  (hegelsche).
-- **Kommas** stehen vor Nebensätzen (dass, ob, wenn, weil, wo, worin …), vor
-  Infinitivgruppen mit um/ohne … zu, vor „sondern“ und „d. h.“; nicht nach
-  Konjunktionen und Partikeln (und dass, ohne dass, je nachdem). Das Komma vor
-  einem schließenden Anführungszeichen rückt dahinter.
-- **Zahlen:** Dezimalkomma; schmale Leerzeichen zwischen den Tausendern ab fünf
-  Stellen, in Tabellen ab vier (50,47 statt 50.47, 307 068 898 statt
-  307,068,898), im Fließtext auch, wo der Druck nicht gliedert (15 000 statt
-  15000). Ein Komma vor drei Ziffern trennt Tausender, jeder andere Punkt oder
-  jedes andere Komma Dezimalen; Ausnahmen stehen in `THOUSANDS` und `KEEP`,
-  geprüft an der MEGA, die dieselbe Umstellung vornimmt. Uhrzeiten, Maße in Fuß
-  und Zoll und Wechselkurse bleiben, wie sie sind.
-
-### Einzelstellen
-
-`variants/modern_spots.py` enthält, was keine Regel trifft, jede Stelle einzeln
-geprüft: Schreibungen (`SPELLINGS`) und Kommas (`COMMAS`) als genaue Ersetzungen
-und reguläre Ausdrücke für Stellen an einer Auszeichnung (`EDGES`). Ob jede
-greift, zeigt das Protokoll.
-
-## Versionen und Releases
-
-GitHub Actions bauen und prüfen bei jedem Push alle EPUBs, PDFs und
-Schutzumschläge (`ci.yml`); die Schutzumschläge liegen nur dort, als Artefakt
-`umschlaege`. Ein Tag der Form `X.Y.Z` erzeugt ein Release (`release.yml`) mit
-den EPUBs als `marx-kapital-<band>-<jahr>[-modern].epub` und den PDFs als
-`marx-kapital-<band>[.<teil>]-<jahr>[-modern].pdf`.
-
-Versionen 0.Y.Z sind Vorabfassungen. Ab 1.0.0 zählt Z reine Korrekturen, Y
-weitergehende Überarbeitungen; ein neues X steht für eine wesentlich geänderte
-Edition.
-
-Die Version kommt aus `git describe --tags --dirty` (oder `VERSION=…`) und steht
-mit dem Datum im Impressum der PDFs, unter der editorischen Notiz und in den
-EPUB-Metadaten (`schema:version`).
-
-Mit gesetztem `SOURCE_DATE_EPOCH` sind die EPUBs bitgenau reproduzierbar:
-Erstelldatum in der Notiz, `dcterms:modified` und Zeitstempel im ZIP. Das
-Makefile setzt die Variable in einem Git-Checkout auf die Zeit des letzten
-Commits. Die Buch-ID ist eine UUIDv5 aus Edition, Band und Varianten.
+  Tabellen, die auch im kleinsten Grad zu breit bleiben.

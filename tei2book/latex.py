@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from .book import Book
-from .dom import TEI, H, table_rows, text_of
+from .dom import TEI, H, classes, local, table_rows, text_of
 from .setoff import is_calc, sec_title
 from .stamp import build_time, build_version, german_date
 
@@ -31,23 +31,11 @@ SPECIAL = {
 }
 SPECIAL.update(
     {
-        ch: r'\vfrac{' + ch_n + '}{' + ch_d + '}'
-        for ch, ch_n, ch_d in (
-            ('⅑', '1', '9'),
-            ('⅒', '1', '10'),
-            ('⅓', '1', '3'),
-            ('⅔', '2', '3'),
-            ('⅕', '1', '5'),
-            ('⅖', '2', '5'),
-            ('⅗', '3', '5'),
-            ('⅘', '4', '5'),
-            ('⅙', '1', '6'),
-            ('⅚', '5', '6'),
-            ('⅛', '1', '8'),
-            ('⅜', '3', '8'),
-            ('⅝', '5', '8'),
-            ('⅞', '7', '8'),
-        )
+        x[0]: rf'\vfrac{{{x[1:].replace("/", "}{")}}}'
+        for x in (
+            '⅑1/9 ⅒1/10 ⅓1/3 ⅔2/3 ⅕1/5 ⅖2/5 ⅗3/5 ⅘4/5'
+            ' ⅙1/6 ⅚5/6 ⅛1/8 ⅜3/8 ⅝5/8 ⅞7/8'
+        ).split()
     }
 )
 ESC = re.compile('[' + re.escape(''.join(SPECIAL)) + ']')
@@ -63,21 +51,13 @@ def esc(s):
     )
 
 
-def tag(e):
-    return (
-        e.tag[len(H) :]
-        if isinstance(e.tag, str) and e.tag.startswith(H)
-        else None
-    )
-
-
-def cls(e):
-    return (e.get('class') or '').split()
-
-
 BABEL = {'en': 'british', 'fr': 'french', 'it': 'italian'}
 TOP_TYPES = 'lt'
 LINING = r'\addfontfeatures{Numbers=Lining}'
+
+
+def environment(name, body, options=''):
+    return f'\\begin{{{name}}}{options}\n{body}\\end{{{name}}}\n\n'
 
 
 def plain(e):
@@ -215,7 +195,7 @@ class TeX:
         return ''.join(out)
 
     def inline_el(self, c):
-        t, k = tag(c), cls(c)
+        t, k = local(c), classes(c)
         if t in ('em', 'i'):
             return self.wrap(r'\emph', self.inl(c))
         if t == 'strong':
@@ -318,7 +298,7 @@ class TeX:
     def linefig(self, c):
         out = []
         for s in c:
-            k = cls(s)
+            k = classes(s)
             if 'lf-l' in k:
                 out.append(esc(s.text))
             else:
@@ -371,7 +351,7 @@ class TeX:
     def note_body(self, note):
         parts = []
         for i, b in enumerate(note):
-            if i == 0 and tag(b) == 'p':
+            if i == 0 and local(b) == 'p':
                 lab = b.find(H + 'a')
                 text = (
                     esc(lab.tail.lstrip()) if lab is not None else esc(b.text)
@@ -398,7 +378,7 @@ class TeX:
         rows = b.get('data-rows').split()
         segs = [
             (
-                self.math(next(x for x in s if 'btx' in cls(x))),
+                self.math(next(x for x in s if 'btx' in classes(x))),
                 set(s.get('data-on').split()),
             )
             for s in b
@@ -449,9 +429,9 @@ class TeX:
     def display(self, c):
         out = [esc(c.text)]
         for x in c:
-            if 'seg' in cls(x):
+            if 'seg' in classes(x):
                 out.append('$' + self.math(x) + '$')
-            elif 'dl' in cls(x):
+            elif 'dl' in classes(x):
                 out.append(esc(x.text) + r'\enskip')
             else:
                 out.append(self.inline_el(x))
@@ -471,7 +451,7 @@ class TeX:
         return r'\text{' + esc(s) + '}'
 
     def math_el(self, c):
-        t, k = tag(c), cls(c)
+        t, k = local(c), classes(c)
         if t == 'sub':
             return '_{' + self.math(c) + '}'
         if t == 'sup':
@@ -539,83 +519,56 @@ class TeX:
                 out.append(lead + seg.strip() + '\n')
         return ''.join(out).strip() + '\n\n'
 
+    def paragraph(self, b):
+        k = classes(b)
+        if 'pagelist' in k:
+            return self.flow_par(self.inl(b), indent=False)
+        if 'sign' in k:
+            return (
+                r'\par\bigskip{\raggedleft\itshape '
+                + self.inl(b)
+                + '\\par}\n\n'
+            )
+        maths = [x for x in b if {'rek', 'frac'} & set(classes(x))]
+        if (
+            len(maths) > 1
+            and not any({'pb', 'disp'} & set(classes(x)) for x in b.iter())
+            and len(plain(b)) - sum(len(plain(x)) for x in maths) < 16
+        ):
+            return r'\fitline{' + self.inl(b) + '}\n\n'
+        plain_par = 'cont' not in k and 'verse' not in k
+        first = plain_par and self.after_heading_take()
+        club = first or self.after_sec
+        self.after_sec = sec_title(b, self.patterns)
+        par = self.flow_par(self.inl(b), indent=plain_par and not first)
+        if club:
+            par = r'{\clubpenalty=10000 ' + par.rstrip() + '\\par}\n\n'
+        if self.after_sec:
+            par += '\\nobreak\n'
+        return par
+
+    def hanging(self, item, option):
+        text = self.flow_par(self.inl(item), indent=False)
+        return r'\hitem' + option + text.removeprefix(r'\noindent ')
+
     def block(self, b):
-        t, k = tag(b), cls(b)
+        t, k = local(b), classes(b)
         if t == 'p':
-            if 'pagelist' in k:
-                return self.flow_par(self.inl(b), indent=False)
-            if 'sign' in k:
-                return (
-                    r'\par\bigskip{\raggedleft\itshape '
-                    + self.inl(b)
-                    + r'\par}'
-                    + '\n\n'
-                )
-            maths = [x for x in b if {'rek', 'frac'} & set(cls(x))]
-            if (
-                len(maths) > 1
-                and not any({'pb', 'disp'} & set(cls(x)) for x in b.iter())
-                and len(plain(b)) - sum(len(plain(x)) for x in maths) < 16
-            ):
-                return r'\fitline{' + self.inl(b) + '}\n\n'
-            plain_par = 'cont' not in k and 'verse' not in k
-            first = plain_par and self.after_heading_take()
-            club = first or self.after_sec
-            self.after_sec = sec_title(b, self.patterns)
-            par = self.flow_par(self.inl(b), indent=plain_par and not first)
-            if club:
-                par = r'{\clubpenalty=10000 ' + par.rstrip() + '\\par}\n\n'
-            if self.after_sec:
-                par += '\\nobreak\n'
-            return par
+            return self.paragraph(b)
         if t in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
             return self.heading(b)
         if t == 'div' and 'list' in k:
-            items = []
-            for it in b:
-                hang = '1.5em' if 'corr' in k else '1em'
-                items.append(
-                    r'\hitem['
-                    + hang
-                    + ']'
-                    + self.flow_par(self.inl(it), indent=False).removeprefix(
-                        r'\noindent '
-                    )
-                )
-            return (
-                r'\begin{hanglist}'
-                + ('[1.5em]' if 'corr' not in k else '[0pt]')
-                + self.lining(b)
-                + '\n'
-                + ''.join(items)
-                + r'\end{hanglist}'
-                + '\n\n'
-            )
+            hang = '[1.5em]' if 'corr' in k else '[1em]'
+            items = ''.join(self.hanging(it, hang) for it in b)
+            margin = '[0pt]' if 'corr' in k else '[1.5em]'
+            return environment('hanglist', items, margin + self.lining(b))
         if t == 'div' and 'poem' in k:
-            items = [
-                r'\hitem '
-                + self.flow_par(self.inl(it), indent=False).removeprefix(
-                    r'\noindent '
-                )
-                for it in b
-            ]
-            return (
-                r'\begin{hanglist}[2em]'
-                + '\n'
-                + ''.join(items)
-                + r'\end{hanglist}'
-                + '\n\n'
-            )
+            items = ''.join(self.hanging(it, ' ') for it in b)
+            return environment('hanglist', items, '[2em]')
         if t == 'div' and 'tp-anchor' in k:
             return ''.join(r'\pbx{' + s.get('id') + '}' for s in b) + '\n'
         if t == 'blockquote':
-            return (
-                r'\begin{bquote}'
-                + '\n'
-                + ''.join(self.block(x) for x in b)
-                + r'\end{bquote}'
-                + '\n\n'
-            )
+            return environment('bquote', ''.join(self.block(x) for x in b))
         if t == 'table' and 'brace' in k:
             return self.brace(b)
         if t == 'table' and 'data' in k:
@@ -677,7 +630,7 @@ class TeX:
         for tr, cells in zip(b, table_rows(b)):
             row = []
             for j, span, down, c in cells:
-                src = c[0] if len(c) and 'grp' in cls(c[0]) else c
+                src = c[0] if len(c) and 'grp' in classes(c[0]) else c
                 row.append(
                     (
                         j,
@@ -687,7 +640,9 @@ class TeX:
                         src is not c,
                     )
                 )
-            (head if 'h' in cls(tr) else body).append((row, 'rule' in cls(tr)))
+            (head if 'h' in classes(tr) else body).append(
+                (row, 'rule' in classes(tr))
+            )
         text = {
             j: max(
                 [0]
@@ -846,7 +801,7 @@ class TeX:
     def toc_table(self, b):
         out = []
         for tr in b.iter(H + 'tr'):
-            k = cls(tr)
+            k = classes(tr)
             if 'lv-book' in k:
                 out.append(r'\tocbook{' + self.inl(tr[0]) + '}')
                 continue
@@ -881,8 +836,8 @@ class TeX:
         return '\\begingroup\\small\n' + '\n'.join(out) + '\n\\endgroup\n\n'
 
     def heading(self, h):
-        lv = self.levels.get(h.get('id')) or max(3, int(tag(h)[1]))
-        pbs = [s for s in h.iter(H + 'span') if 'pb' in cls(s)]
+        lv = self.levels.get(h.get('id')) or max(3, int(local(h)[1]))
+        pbs = [s for s in h.iter(H + 'span') if 'pb' in classes(s)]
         pre = ''.join(
             r'\pbm{' + s.get('id') + '}{' + esc(self.plabel(s)) + '}'
             for s in pbs
@@ -973,7 +928,7 @@ class TeX:
             r'\begingroup\centering',
         ]
         for b in sec:
-            k = cls(b)
+            k = classes(b)
             if 'tp-anchor' in k:
                 out.append(self.block(b))
                 continue
@@ -1080,19 +1035,19 @@ class TeX:
             if name in b.notes_files:
                 continue
             body = doc.find(H + 'body')
-            if 'titlepage' in cls(body):
+            if 'titlepage' in classes(body):
                 docs.append({'out': [], 'title': False, 'main': False})
             cur = notice if 'notiz' in name else docs[-1]['out']
             start = len(cur)
             if not docs[-1]['main'] and (
-                name == b.first_body or (len(docs) > 1 and cls(body) == [])
+                name == b.first_body or (len(docs) > 1 and classes(body) == [])
             ):
                 cur.append(
                     r'\mainmatter\thispagestyle{plain.scrheadings}\markboth{}{}'
                 )
                 docs[-1]['main'] = True
             for sec in body:
-                k = cls(sec)
+                k = classes(sec)
                 if 'titlepage' in k:
                     cur.append(self.titlepage(sec))
                     if not docs[-1]['title']:
@@ -1117,7 +1072,7 @@ class TeX:
                     continue
                 for x in sec:
                     cur.append(self.block(x))
-                    self.prev_heading = tag(x) in (
+                    self.prev_heading = local(x) in (
                         'h1',
                         'h2',
                         'h3',

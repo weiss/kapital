@@ -7,6 +7,7 @@ from .book import Book
 from .dom import TEI, H, classes, local, table_rows, text_of
 from .setoff import is_calc, sec_title
 from .stamp import build_time, build_version, german_date
+from .tabular import Cell, Tabular
 
 SPECIAL = {
     '\\': r'\textbackslash{}',
@@ -52,7 +53,6 @@ def esc(s):
 
 
 BABEL = {'en': 'british', 'fr': 'french', 'it': 'italian'}
-TOP_TYPES = 'lt'
 LINING = r'\addfontfeatures{Numbers=Lining}'
 
 
@@ -622,159 +622,34 @@ class TeX:
         )
 
     def text_table(self, b):
-        types = b.get('data-cols').split()
-        n = len(types)
-        head, body = [], []
         self.table_notes = []
         self.in_note += 1
+        head, body = [], []
         for tr, cells in zip(b, table_rows(b)):
             row = []
             for j, span, down, c in cells:
-                src = c[0] if len(c) and 'grp' in classes(c[0]) else c
-                row.append(
-                    (
-                        j,
-                        span,
-                        down,
-                        self.inl(src).replace('\x00', '').split('\\\\\n'),
-                        src is not c,
-                    )
-                )
-            (head if 'h' in classes(tr) else body).append(
-                (row, 'rule' in classes(tr))
-            )
-        text = {
-            j: max(
-                [0]
-                + [
-                    len(re.sub(r'\\[a-zA-Z]+|[{}]', '', ' '.join(c[3])))
-                    for row, _ in body
-                    for c in row
-                    if c[0] == j and c[1] == 1
-                ]
-            )
-            for j, k in enumerate(types)
-            if k == 't'
-        }
-        first = types.index('t') if 't' in types else -1
-        low = (
-            first > 0
-            and types.count('t') == 1
-            and not set(types[:first]) & set(TOP_TYPES)
-        )
-        spec = ''.join(
-            (
-                '@{\\hskip.3em}l'
-                if k == 'u'
-                else (
-                    'r'
-                    if types[j + 1 : j + 2] == ['u']
-                    else (
-                        'c'
-                        if k in 'cn'
-                        else (
-                            'l'
-                            if k == 'm'
-                            else (
-                                k
-                                if k != 't'
-                                else '>{'
-                                + (r'\global\tablines=1\relax' * (j == first))
-                                + r'\raggedright\hangindent=1em\arraybackslash}'
-                                + ('b' if low else 'p')
-                                + f'{{{min(text[j] * .46, 10):.1f}em}}'
-                                + r'<{\tabendtext}'
-                            )
-                        )
-                    )
-                )
-            )
-            for j, k in enumerate(types)
-        )
-        hgt = [
-            max([1] + [len(ln) for _, _, down, ln, _ in row if down == 1])
-            for row, _ in head
-        ]
-        for r, (row, _) in enumerate(head):
-            for _, _, down, ln, _ in row:
-                hgt[r] += max(0, len(ln) - sum(hgt[r : r + down]))
-        out = []
-        for r in range(len(head)):
-            for li in range(hgt[r]):
-                cells, j = [], 0
-                while j < n:
-                    r0, (j0, span, down, ln, _) = next(
-                        (q, c)
-                        for q in range(r, -1, -1)
-                        for c in head[q][0]
-                        if c[0] <= j < c[0] + c[1] and q + c[2] > r
-                    )
-                    at = (
-                        sum(hgt[r0:r])
-                        + li
-                        - (sum(hgt[r0 : r0 + down]) - len(ln))
-                    )
-                    txt = ln[at].strip() if 0 <= at < len(ln) else ''
-                    side = types[j] if span == 1 and types[j] in 'lr' else 'c'
-                    cells.append(
-                        r'\multicolumn{'
-                        + str(span)
-                        + '}{'
-                        + side
-                        + '}{'
-                        + txt
-                        + '}'
-                    )
-                    j += span
-                out.append(' & '.join(cells) + r' \\')
-            out += [
-                r'\cmidrule(lr){' + f'{j + 1}-{j + span}' + '}'
-                for j, span, _, _, grp in head[r][0]
-                if grp
-            ]
-        if head:
-            out.append(r'\midrule')
-        for i, (row, rule) in enumerate(body):
-            if rule and i:
-                out.append(r'\midrule')
-            cells, at = [], 0
-            shift = first >= 0 and any(c[:2] == (first, 1) for c in row)
-            for j, span, _, ln, _ in row:
-                cells += [''] * (j - at)
-                txt = ' '.join(x.strip() for x in ln)
-                if shift and span == 1 and j > first and txt:
-                    if low and types[j] in TOP_TYPES:
-                        txt = r'\tabraise{' + txt + '}'
-                    elif not low and types[j] not in TOP_TYPES:
-                        txt = r'\tablow{' + txt + '}'
-                cells.append(
-                    r'\multicolumn{' + str(span) + '}{c}{' + txt + '}'
-                    if span > 1
-                    else txt
-                )
-                at = j + span
-            out.append(' & '.join(cells) + r' \\')
+                grouped = len(c) > 0 and 'grp' in classes(c[0])
+                text = self.inl(c[0] if grouped else c).replace('\x00', '')
+                lines = text.split('\\\\\n')
+                row.append(Cell(j, span, down, lines, grouped))
+            k = classes(tr)
+            (head if 'h' in k else body).append((row, 'rule' in k))
         notes, self.table_notes = ''.join(self.table_notes), None
         self.in_note -= 1
+        tabular = Tabular(b.get('data-cols').split(), head, body)
         em = float(b.get('data-em'))
         sizes = [r'\small', r'\footnotesize', r'\scriptsize', r'\tiny']
-        size = sizes[
-            (0 if em <= 33 else 1 if em <= 38 else 2) + (self.in_note > 0)
-        ]
+        size = (0 if em <= 33 else 1 if em <= 38 else 2) + (self.in_note > 0)
         return (
             r'\par\nobreak\medskip{\centering'
-            + size
+            + sizes[size]
             + r'\tabfont\widetab{\begin{tabular}{@{}'
-            + spec
+            + tabular.spec()
             + '@{}}\n\\toprule\n'
-            + '\n'.join(out)
-            + '\n'
-            + r'\bottomrule'
-            + '\n'
-            + r'\end{tabular}}\par}'
+            + '\n'.join(tabular.rows())
+            + '\n\\bottomrule\n\\end{tabular}}\\par}'
             + notes
-            + r'\medskip'
-            + '\n\n'
+            + '\\medskip\n\n'
         )
 
     def brace(self, b):

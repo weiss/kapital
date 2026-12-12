@@ -128,7 +128,7 @@ tei2book/                Konverter (allgemein, ohne Banddaten)
   setoff.py              abgesetzte Zeilen erkennen: Rechnungen, Zwischentitel
   notice.py              editorische Notiz
   epub.py                EPUB schreiben: Navigation, Metadaten, ZIP
-  latex.py               LaTeX schreiben
+  latex.py, tabular.py   LaTeX schreiben, Satz der Tabellen darin
   cli.py, dom.py, stamp.py
                          Befehlszeile, XML-Helfer, Version und Datum
 kapital.css              Stylesheet aller Bände

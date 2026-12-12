@@ -197,14 +197,18 @@ def nbsp_rules(signs, units, fraction_units, compounds, symbol):
             '\\1,\u00a0',
         ),
         (r'§\. (\d)', '§.\u00a0\\1'),
-        # 2 Röcke, 20 Ellen, but not 29 246 Personen
+        # 2 Röcke, 20 Ellen, but not 29 246 Personen or S. 2–13 Ms. VII
         (
+            r'(\b(?:S|p|pp)\.\u00a0(?:\d+–)?)?'
             r'(?<![\d.,/\u202f])(\d{1,3}) (?=[A-ZÄÖÜ][a-zäöüß])',
-            '\\1\u00a0',
+            lambda m: m[0] if m[1] else m[2] + '\u00a0',
         ),
-        # a Ware, x Gold; Ware A, Kapital I
+        # a Ware, x Gold; Ware A, Kapital I, but not Formel S. 50
         (r'(?<![\w.′])([a-z][′″]?) (?=[A-ZÄÖÜ][a-zäöüß])', '\\1\u00a0'),
-        (r'(?<=[a-zäöüß]) ([A-Z][′″]?)(?=[\s.,;:!?)]|$)', '\u00a0\\1'),
+        (
+            r'(?<=[a-zäöüß]) ([A-Z][′″]?)(?!\.\u00a0\d)(?=[\s.,;:!?)]|$)',
+            '\u00a0\\1',
+        ),
         # G – W, W′ – G′, w – g, but not inside W – G – W
         (
             rf'(?<![\w′.])(?<!– )({symbol}) – (?={symbol}(?!\w)(?! –))',

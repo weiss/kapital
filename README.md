@@ -46,13 +46,8 @@ Transkriptionen des [Deutschen Textarchivs](https://www.deutschestextarchiv.de/)
   nach dem Faksimile ergänzt, als Text und nicht als Bild.
 - **Fußnoten** behalten ihre ursprüngliche Zählung. Im EPUB sind sie verlinkt,
   im PDF stehen sie am Seitenende.
-- **Seitenzahlen der Erstausgabe** stehen im PDF am Rand. Das EPUB enthält sie
-  als Seitenliste; ob und wie sie erscheint, hängt vom Reader und seinen
-  Einstellungen ab.
-- **Inhaltsverzeichnis:** Das der Erstausgabe ist als Teil des Textes erhalten.
-  Im EPUB nennt es deren Seitenzahlen und ist verlinkt, im PDF nennt es die
-  Seiten dieser Ausgabe. Das EPUB hat daneben das übliche Inhaltsverzeichnis für
-  die Navigation im Reader.
+- **Seitenzahlen der Erstausgabe** sind erhalten, zum Zitieren und Nachschlagen:
+  im PDF am Rand, im EPUB als Seitenliste, sofern der Reader sie anzeigt.
 - **PDF:** 14 × 21,6 cm (5,5″ × 8,5″), gesetzt in Crimson Pro, Griechisch in
   Gentium Book. Band 1 ist nach dem dritten Kapitel in zwei Teile geteilt, mit
   durchlaufender Seitenzählung, Band 3 wie in der Erstausgabe.

@@ -913,7 +913,7 @@ def adjust(vol):
     if 'corrections' in vol:
         vol['corrections'] = [_notice(s) for s in vol['corrections']]
     vol['principle'] = (
-        'Diese Ausgabe ist eine Leseausgabe der Erstausgabe in heutiger'
+        f'Diese Ausgabe ist eine Leseausgabe der {vol["original"]} in heutiger'
         ' Rechtschreibung. Sie gibt deren Wortlaut vollständig wieder und'
         ' berichtigt nur offensichtliche Fehler; alle Eingriffe sind im'
         ' Folgenden genannt.'

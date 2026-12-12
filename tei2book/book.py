@@ -222,7 +222,9 @@ class Book:
         if part is self.vol['parts'][0]:
             self.contents_file = name
         html, body = self.start(
-            name, 'Inhaltsverzeichnis der Erstausgabe', 'contents'
+            name,
+            f'Inhaltsverzeichnis der {self.vol["original"]}',
+            'contents',
         )
         sec = el(body, 'section', 'orig-toc')
         n = self.vol['parts'].index(part)

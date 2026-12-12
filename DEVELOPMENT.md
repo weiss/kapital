@@ -182,6 +182,9 @@ experiments/             abgebrochener Pilot: Bd. 1 nach der 4. Auflage aus
 
 Auf Bandebene:
 
+- Angaben zum Werk, für alle Bände gleich: `author`, `original_editor`,
+  `series`, `citation`, `transcription`, `facsimile`, `license`, `editor`,
+  `publisher` usw.; `original` nennt die Druckvorlage („Erstausgabe“).
 - `corrections`, `structure` (dazu `structure_epub`, `structure_pdf`),
   `factual_note`, `emphasis_note` und `pages_note` (dazu `pages_note_pdf`),
   `footnote_note` für die Abschnitte der Notiz.

@@ -5,7 +5,6 @@ from pathlib import Path
 
 from .book import Book
 from .dom import TEI, H, table_rows, text_of
-from .notice import LICENSE_URL
 from .setoff import is_calc, sec_title
 from .stamp import build_time, build_version, german_date
 
@@ -85,8 +84,8 @@ def plain(e):
     return ' '.join(''.join(x for x in e.itertext()).split())
 
 
-def running(title):
-    title = title.replace(' (Erstausgabe)', '')
+def running(title, original):
+    title = title.replace(f' ({original})', '')
     if len(title) <= 62:
         return title
     return title[:58].rsplit(' ', 1)[0].rstrip(' –,;:') + ' …'
@@ -905,7 +904,7 @@ class TeX:
             out.append(r'\clearpage')
         if toc and lv <= self.chap:
             out.append(r'\thispagestyle{plain.scrheadings}')
-        marks = []
+        marks, original = [], self.book.vol['original']
         if h.get('id'):
             marks.append(r'\phantomsection\label{' + h.get('id') + '}')
             lab = self.labels.get(h.get('id'))
@@ -922,13 +921,15 @@ class TeX:
                 if lv <= self.chap:
                     marks.append(
                         r'\markboth{'
-                        + esc(running(lab))
+                        + esc(running(lab, original))
                         + '}{'
-                        + esc(running(lab))
+                        + esc(running(lab, original))
                         + '}'
                     )
                 elif lv == self.chap + 1:
-                    marks.append(r'\markright{' + esc(running(lab)) + '}')
+                    marks.append(
+                        r'\markright{' + esc(running(lab, original)) + '}'
+                    )
         style = max(1, lv - (self.chap - 2)) if toc else lv
         out.append(
             '\\'
@@ -1014,11 +1015,13 @@ class TeX:
                     r'\clearpage\thispagestyle{empty}\vspace*{\fill}',
                     r'{\footnotesize\raggedright\setlength{\parindent}{0pt}'
                     r'\setlength{\parskip}{.5em}',
-                    r'Textgrundlage: Deutsches Textarchiv, ' + urls + r'.\par',
-                    r'Diese Ausgabe steht unter der Lizenz Creative Commons'
-                    r' Namensnennung – Weitergabe unter gleichen '
-                    r'Bedingungen 4.0 (CC BY-SA 4.0), \url{'
-                    + LICENSE_URL
+                    f'Textgrundlage: {vol["transcription"]}, '
+                    + urls
+                    + r'.\par',
+                    'Diese Ausgabe steht unter der Lizenz '
+                    + vol['license'][0]
+                    + r', \url{'
+                    + vol['license'][1]
                     + r'}. Die editorische Notiz am'
                     r' Ende des Bandes nennt die Textgrundlage '
                     r'und alle Eingriffe.\par',
@@ -1188,7 +1191,9 @@ class TeX:
             tex = '\n'.join(
                 [
                     r'\newcommand{\Sprache}{' + language + '}',
-                    r'\newcommand{\Titel}{Karl Marx: ' + esc(title) + '}',
+                    r'\newcommand{\Titel}{'
+                    + esc(f'{vol["author"][0]}: {title}')
+                    + '}',
                     (
                         r'\newcommand{\KapitalOther}{' + paths[1 - i].stem + '}'
                         if vol.get('print_split')

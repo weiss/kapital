@@ -748,16 +748,58 @@ VOL3 = {
 
 VOLUMES = {'1': VOL1, '2': VOL2, '3': VOL3}
 for _vol in VOLUMES.values():
-    _vol['editor'] = (
-        'Holger Weiß',
-        'Weiß, Holger',
-        'kapital@weiss-berlin.de',
+    _vol.update(
+        {
+            'author': ('Karl Marx', 'Marx, Karl'),
+            'title_sort': f'Kapital {_vol["index"]}, Das ({_vol["year"]})',
+            'series': 'Das Kapital',
+            'subject': 'Politische Ökonomie',
+            'original': 'Erstausgabe',
+            'principle': (
+                'Diese Ausgabe ist eine Leseausgabe der Erstausgabe. Sie gibt'
+                ' deren Text vollständig und in seiner Orthographie und'
+                ' Interpunktion wieder und berichtigt nur offensichtliche'
+                ' Fehler; alle Eingriffe sind im Folgenden genannt.'
+            ),
+            'citation': (
+                'Karl Marx: Das Kapital. Kritik der politischen Oekonomie.'
+                ' {title}.{editor} {place}: {publisher} {date} (Erstausgabe;'
+                ' {extent}). Exemplar der Staatsbibliothek zu Berlin –'
+                ' Preußischer Kulturbesitz, Signatur {shelfmark}.'
+            ),
+            'transcription': 'Deutsches Textarchiv',
+            'transcription_note': (
+                'Das Deutsche Textarchiv (DTA) der Berlin-Brandenburgischen'
+                ' Akademie der Wissenschaften hat den Text im'
+                ' Double-Keying-Verfahren erfasst und in XML/TEI-P5 kodiert;'
+                ' verwendet wurde die TEI-Fassung vom 28. Februar 2025.'
+            ),
+            'facsimile': 'https://www.deutschestextarchiv.de/book/view/{}?p={}',
+            'license': (
+                'Creative Commons Namensnennung – Weitergabe unter gleichen'
+                ' Bedingungen 4.0 (CC BY-SA 4.0)',
+                'https://creativecommons.org/licenses/by-sa/4.0/deed.de',
+            ),
+            'rights': (
+                'CC BY-SA 4.0 – Textgrundlage: Deutsches Textarchiv, BBAW'
+            ),
+            'editor': (
+                'Holger Weiß',
+                'Weiß, Holger',
+                'kapital@weiss-berlin.de',
+            ),
+            'publisher': 'Selbstverlag Holger Weiß, Berlin',
+            'homepage': 'https://kapital.weiss-berlin.de',
+            'printer': 'Lulu Press, Inc., Morrisville\u00a0(USA)',
+            'factual_note': (
+                ', auch wo die MEGA² sie nach den Quellen verbessert.'
+            ),
+        }
     )
-    _vol['publisher'] = 'Selbstverlag Holger Weiß, Berlin'
-    _vol['homepage'] = 'https://kapital.weiss-berlin.de'
-    _vol['printer'] = 'Lulu Press, Inc., Morrisville\u00a0(USA)'
-    _vol['factual_note'] = (
-        ', auch wo die MEGA² sie nach den Quellen verbessert.'
+for _band in '23':
+    VOLUMES[_band]['original_editor'] = (
+        'Friedrich Engels',
+        'Engels, Friedrich',
     )
 
 _digits = (

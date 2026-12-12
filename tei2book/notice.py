@@ -7,8 +7,6 @@ from lxml import etree
 from .dom import TEI, XML, H, add_text, el, text_of
 from .stamp import build_time, build_version, german_date
 
-LICENSE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/deed.de'
-DTA_VIEW = 'https://www.deutschestextarchiv.de/book/view/{}?p={}'
 GREEK = re.compile('[\u0370-\u03ff\u1f00-\u1fff]+')
 
 
@@ -40,15 +38,7 @@ class Notice:
 
     def write(self):
         vol = self.vol
-        self.para(
-            vol.get(
-                'principle',
-                'Diese Ausgabe ist eine Leseausgabe der Erstausgabe. Sie gibt'
-                ' deren Text vollständig und in seiner Orthographie und'
-                ' Interpunktion wieder und berichtigt nur offensichtliche'
-                ' Fehler; alle Eingriffe sind im Folgenden genannt.',
-            )
-        )
+        self.para(vol['principle'])
         self.sources()
         self.corrections()
         self.structure()
@@ -81,41 +71,33 @@ class Notice:
         vol = self.vol
         self.heading('Textgrundlage')
         for part in vol['parts']:
-            hd = part['header']
-            bf = hd.find(f'.//{TEI}biblFull')
-            title = text_of(bf.find(f'.//{TEI}title[@type="volume"]'))
-            pub = text_of(bf.find(f'.//{TEI}publisher'))
-            place = text_of(bf.find(f'.//{TEI}pubPlace'))
-            date = text_of(bf.find(f'.//{TEI}date'))
-            extent = text_of(bf.find(f'.//{TEI}measure[@type="pages"]'))
-            shelf = text_of(hd.find(f'.//{TEI}idno[@type="shelfmark"]'))
-            urn = text_of(hd.find(f'.//{TEI}idno[@type="URN"]'))
-            url = text_of(hd.find(f'.//{TEI}idno[@type="URLWeb"]'))
-            ed = (
-                ' Hrsg. von Friedrich Engels.'
-                if bf.find(f'.//{TEI}editor') is not None or vol['index'] > 1
-                else ''
-            )
+            header = part['header']
+
+            def field(tag, **attrs):
+                test = ''.join(f'[@{k}="{v}"]' for k, v in attrs.items())
+                return text_of(header.find(f'.//{TEI}{tag}{test}'))
+
             self.para(
-                'Karl Marx: Das Kapital. Kritik der politischen Oekonomie.'
-                f' {title}.{ed} {place}: {pub} {date} (Erstausgabe; {extent}).'
-                ' Exemplar der Staatsbibliothek zu Berlin – Preußischer'
-                f' Kulturbesitz, Signatur {shelf}. Transkription: ',
-                ('Deutsches Textarchiv', url),
-                f' (URN: {urn}).',
+                vol['citation'].format(
+                    title=field(f'biblFull//{TEI}title', type='volume'),
+                    editor=(
+                        f' Hrsg. von {vol["original_editor"][0]}.'
+                        if vol.get('original_editor')
+                        else ''
+                    ),
+                    place=field(f'biblFull//{TEI}pubPlace'),
+                    publisher=field(f'biblFull//{TEI}publisher'),
+                    date=field(f'biblFull//{TEI}date'),
+                    extent=field(f'biblFull//{TEI}measure', type='pages'),
+                    shelfmark=field('idno', type='shelfmark'),
+                )
+                + ' Transkription: ',
+                (vol['transcription'], field('idno', type='URLWeb')),
+                f' (URN: {field("idno", type="URN")}).',
             )
         self.para(
-            'Das Deutsche Textarchiv (DTA) der Berlin-Brandenburgischen'
-            ' Akademie der Wissenschaften hat den Text im'
-            ' Double-Keying-Verfahren erfasst und in XML/TEI-P5 kodiert;'
-            ' verwendet wurde die TEI-Fassung vom 28. Februar 2025. Lizenz: ',
-            (
-                (
-                    'Creative Commons Namensnennung – Weitergabe unter gleichen'
-                    ' Bedingungen 4.0 (CC BY-SA 4.0)'
-                ),
-                LICENSE_URL,
-            ),
+            vol['transcription_note'] + ' Lizenz: ',
+            vol['license'],
             '. Diese Ausgabe ist eine Bearbeitung davon und steht unter'
             ' derselben Lizenz.',
         )
@@ -170,15 +152,15 @@ class Notice:
                 + ' Über Seitengrenzen fortgesetzte Fußnoten sind'
                 ' zusammengeführt.' + vol.get('footnote_note', ''),
                 (
-                    'Die Seitenzahlen der Erstausgabe stehen am Rand, ein'
-                    ' Strich im Text markiert den Seitenwechsel.'
+                    f'Die Seitenzahlen der {vol["original"]} stehen am Rand,'
+                    ' ein Strich im Text markiert den Seitenwechsel.'
                     + vol.get('pages_note_pdf', '')
                     + ' Das ursprüngliche Inhaltsverzeichnis ist erhalten und'
                     ' verweist auf die Seiten dieser Ausgabe.'
                     if pdf
                     else (
-                        'Die Seitenzählung der Erstausgabe ist als Seitenliste'
-                        ' enthalten.'
+                        f'Die Seitenzählung der {vol["original"]} ist als'
+                        ' Seitenliste enthalten.'
                     )
                     + vol.get('pages_note', '')
                     + ' Das ursprüngliche Inhaltsverzeichnis ist erhalten und'
@@ -214,13 +196,14 @@ class Notice:
 
     def formulas(self, part):
         pre = part['prefix']
-        pages = sorted(set(int(x) for x in part['formula_pages']))
+        pages = ', '.join(
+            pre + str(x) for x in sorted(set(map(int, part['formula_pages'])))
+        )
         self.para(
             f'{part["empty_formulas"]} Formelfelder{part.get("part_label", "")}'
-            ' sind in der DTA-Transkription leer geblieben (S.'
-            f' {", ".join(pre + str(x) for x in pages)}). Sie sind hier nach dem'
-            ' Faksimile des DTA nachgesetzt, einschließlich der Satzweise des'
-            ' Drucks.'
+            f' sind in der DTA-Transkription leer geblieben (S. {pages}). Sie'
+            ' sind hier nach dem Faksimile des DTA nachgesetzt, einschließlich'
+            ' der Satzweise des Drucks.'
             + part.get('formula_note', '')
             + ('' if self.pdf else part.get('formula_note_epub', ''))
         )
@@ -265,9 +248,9 @@ class Notice:
         ):
             if i:
                 add_text(p, ', ')
-            el(p, 'a', href=DTA_VIEW.format(part['dir'], facs)).text = (
-                f'S.\u00a0{part["prefix"]}{page}'
-            )
+            el(
+                p, 'a', href=self.vol['facsimile'].format(part['dir'], facs)
+            ).text = f'S.\u00a0{part["prefix"]}{page}'
 
     def tables(self, part):
         pre, texts = part['prefix'], part['text_tables']

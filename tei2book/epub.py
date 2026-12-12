@@ -24,11 +24,6 @@ from .setoff import BLOCK_LINES, is_calc, sec_title, setoff
 from .stamp import build_time, build_version
 
 CSS = Path(__file__).resolve().parent.parent / 'kapital.css'
-A11Y_SUMMARY = (
-    'Fließtext mit gegliederten Überschriften, Inhaltsverzeichnis, verlinkten'
-    ' Fußnoten und den Seitenzahlen der Erstausgabe; Tabellen und Formeln sind'
-    ' als Text gesetzt.'
-)
 
 
 def balance_hangs(cells):
@@ -212,7 +207,7 @@ def nav_doc(book):
     emit(navel, build_nav_tree(full_toc(book)))
     pl = el(body, 'nav', id='page-list', hidden='hidden', role='doc-pagelist')
     pl.set(EPT, 'page-list')
-    el(pl, 'h1').text = 'Seiten der Erstausgabe'
+    el(pl, 'h1').text = f'Seiten der {book.vol["original"]}'
     ol = el(pl, 'ol')
     for label, f, pid in book.C.pages:
         el(el(ol, 'li'), 'a', href=f'text/{f}#{pid}').text = label
@@ -268,7 +263,7 @@ def ncx_doc(book, uid):
     plist = etree.SubElement(ncx, N + 'pageList')
     etree.SubElement(
         etree.SubElement(plist, N + 'navLabel'), N + 'text'
-    ).text = 'Seiten der Erstausgabe'
+    ).text = f'Seiten der {book.vol["original"]}'
     kinds = [
         ('normal', int(n)) if n.isdigit() else ('front', roman(n))
         for n in (label.split('/')[-1] for label, _, _ in pages)
@@ -311,7 +306,12 @@ def cover_doc(vol):
     html, body = xhtml_doc('Umschlag', 'cover')
     sec = el(body, 'section', 'cover')
     sec.set(EPT, 'cover')
-    el(sec, 'img', src='../images/cover.png', alt=f'Karl Marx: {vol["title"]}')
+    el(
+        sec,
+        'img',
+        src='../images/cover.png',
+        alt=f'{vol["author"][0]}: {vol["title"]}',
+    )
     return html
 
 
@@ -330,23 +330,19 @@ def opf_doc(vol, uid, now, items, spine):
         if version
         else ''
     )
-    contrib = (
-        '\n    <dc:contributor id="ed">Friedrich Engels</dc:contributor>\n '
-        '   <meta refines="#ed" property="role"'
-        ' scheme="marc:relators">edt</meta>\n    <meta refines="#ed"'
-        ' property="file-as">Engels, Friedrich</meta>'
-        if vol['index'] > 1
-        else ''
+    contrib = ''.join(
+        f'\n    <dc:contributor id="{id_}">{vol[key][0]}</dc:contributor>'
+        f'\n    <meta refines="#{id_}" property="role"'
+        ' scheme="marc:relators">edt</meta>'
+        f'\n    <meta refines="#{id_}" property="file-as">{vol[key][1]}</meta>'
+        for key, id_ in (('original_editor', 'ed'), ('editor', 'bearb'))
+        if vol.get(key)
     )
-    if vol.get('editor'):
-        contrib += (
-            '\n    <dc:contributor'
-            f' id="bearb">{vol["editor"][0]}</dc:contributor>\n    <meta'
-            ' refines="#bearb" property="role"'
-            ' scheme="marc:relators">edt</meta>\n    <meta'
-            ' refines="#bearb"'
-            f' property="file-as">{vol["editor"][1]}</meta>'
-        )
+    summary = (
+        'Fließtext mit gegliederten Überschriften, Inhaltsverzeichnis,'
+        f' verlinkten Fußnoten und den Seitenzahlen der {vol["original"]};'
+        ' Tabellen und Formeln sind als Text gesetzt.'
+    )
     return f'''<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="de"
          prefix="calibre: https://calibre-ebook.com">
@@ -354,16 +350,16 @@ def opf_doc(vol, uid, now, items, spine):
     <dc:identifier id="uid">{uid}</dc:identifier>
     <dc:title id="t1">{vol['title']}</dc:title>
     <meta refines="#t1" property="title-type">main</meta>
-    <meta refines="#t1" property="file-as">Kapital {vol['index']}, Das ({vol['year']})</meta>
-    <dc:creator id="au">Karl Marx</dc:creator>
+    <meta refines="#t1" property="file-as">{vol['title_sort']}</meta>
+    <dc:creator id="au">{vol['author'][0]}</dc:creator>
     <meta refines="#au" property="role" scheme="marc:relators">aut</meta>
-    <meta refines="#au" property="file-as">Marx, Karl</meta>{contrib}
+    <meta refines="#au" property="file-as">{vol['author'][1]}</meta>{contrib}
     <dc:language>de</dc:language>
     <dc:date>{vol['year']}</dc:date>
-    <dc:publisher>Deutsches Textarchiv (Textgrundlage)</dc:publisher>
+    <dc:publisher>{vol['transcription']} (Textgrundlage)</dc:publisher>
 {sources}
-    <dc:rights>CC BY-SA 4.0 – Textgrundlage: Deutsches Textarchiv, BBAW</dc:rights>
-    <dc:subject>Politische Ökonomie</dc:subject>
+    <dc:rights>{vol['rights']}</dc:rights>
+    <dc:subject>{vol['subject']}</dc:subject>
     <dc:description>{vol['description']}</dc:description>
     <meta property="dcterms:modified">{now}</meta>{version_meta}
     <meta property="schema:accessMode">textual</meta>
@@ -376,11 +372,11 @@ def opf_doc(vol, uid, now, items, spine):
     <meta property="schema:accessibilityFeature">alternativeText</meta>
     <meta property="schema:accessibilityFeature">displayTransformability</meta>
     <meta property="schema:accessibilityHazard">none</meta>
-    <meta property="schema:accessibilitySummary">{A11Y_SUMMARY}</meta>
-    <meta property="belongs-to-collection" id="coll">Das Kapital</meta>
+    <meta property="schema:accessibilitySummary">{summary}</meta>
+    <meta property="belongs-to-collection" id="coll">{vol['series']}</meta>
     <meta refines="#coll" property="collection-type">series</meta>
     <meta refines="#coll" property="group-position">{vol['index']}</meta>
-    <meta name="calibre:series" content="Das Kapital"/>
+    <meta name="calibre:series" content="{vol['series']}"/>
     <meta name="calibre:series_index" content="{vol['index']}"/>
     <meta name="cover" content="cover-img"/>
   </metadata>

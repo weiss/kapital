@@ -45,6 +45,10 @@ Druckfehler ausweist; die editorische Notiz listet diese Stellen auf.
   alles andere wie im Druck auf seiner letzten Zeile. Tabellen, die für die
   Zeile eines Lesegeräts zu breit sind, sind geteilt. Im PDF ragen zu breite
   Tabellen bis 3 mm in den Bundsteg und sonst nach außen, notfalls verkleinert.
+- **Seitenverweise** auf denselben Band („Fortzufahren p. 35“) führen als Link
+  zu dieser Seite der Erstausgabe, ein Bereich zu seiner ersten Seite. Verweise
+  auf andere Bände bleiben ohne Link; Buch I zitieren sie nach späteren
+  Auflagen.
 - **Maße der PDFs:** Format 5,5 × 8,5 Zoll („Digest“), 11 pt auf 13 pt
   Zeilenabstand, Fußnoten mit sieben Zeilen auf sechs Textzeilen; Satzspiegel
   nach KOMA-Script (`DIV=15`, `BCOR=14mm`, Kolumnentitel im Satzspiegel). Der

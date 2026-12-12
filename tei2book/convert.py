@@ -166,6 +166,10 @@ class Converter:
             self.line_figure(out, [(lab.strip(), int(n)) for lab, n in spec])
         elif tag == 'figure':
             self.figure(c, out)
+        elif tag == 'ref' and not c.get('target'):
+            page = re.search(r'\d+', ''.join(c.itertext()))[0]
+            a = el(out, 'a', href=f'@@PAGE:{self.page_label(page)}@@')
+            self.inline(c, a, br)
         elif tag in (
             'supplied',
             'quote',

@@ -84,6 +84,7 @@ editions/<edition>/      eine Textgrundlage
   sources/               TEI-Dateien + SHA256SUMS
   errata.py              Textkorrekturen (Druckfehler, Erfassungsfehler)
   sperrsatz.py           Erfassungsfehler im Sperrsatz
+  pagerefs.py            Verweise auf Seiten desselben Bandes, als Links
   tables/<teil>/         abgeschriebene Tabellen (tab-*.txt)
   notes.py               nicht transkribierte Fußnoten aus Tabellen
   words.json             fremde und deutsche Wörter (erzeugt)

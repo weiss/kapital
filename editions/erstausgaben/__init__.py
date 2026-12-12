@@ -8,7 +8,7 @@ from pathlib import Path
 from tei2book.dom import TEI
 from tei2book.words import WordList
 
-from . import errata, notes, sperrsatz
+from . import errata, notes, pagerefs, sperrsatz
 
 HERE = Path(__file__).parent
 WORDS = WordList(
@@ -871,6 +871,10 @@ for _part, _fixes in (
     (K32, sperrsatz.K32 + errata.K32 + errata.K32_TEXT),
 ):
     _part['raw_fixes'] = _part.get('raw_fixes', []) + _fixes
+K1['raw_fixes'] += pagerefs.K1
+K2['raw_fixes'] += pagerefs.K2
+K31['raw_fixes'] += pagerefs.K31
+K32['raw_fixes'] += pagerefs.K32
 _n = lambda fixes: sum(f[2] if len(f) > 2 else 1 for f in fixes)
 VOLUMES['1']['corrections'] += [
     (

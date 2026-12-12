@@ -15,7 +15,7 @@ ED      := editions/$(EDITION)
 OPTS    := -e $(EDITION) $(foreach v,$(VARIANT),-v $(v))
 SOURCES := tei2epub.py kapital.css $(wildcard tei2book/*.py) \
            $(wildcard $(ED)/*.py) $(wildcard $(ED)/tables/*/*.txt) \
-           $(wildcard $(ED)/covers/*.png) \
+           $(wildcard $(ED)/covers/*.png) $(wildcard $(ED)/words.json) \
            $(wildcard variants/*.py) $(wildcard variants/*.json)
 DATEENV := $(if $(EPOCH),SOURCE_DATE_EPOCH=$(EPOCH)) \
            $(if $(VERSION),KAPITAL_VERSION=$(VERSION))

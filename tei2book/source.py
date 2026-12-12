@@ -304,7 +304,7 @@ class Part:
         if config.get('marks_after_stop'):
             marks_after_stop(root)
         self.changes = {v.NAME: v.transform(root, config) for v in variants}
-        languages.mark(root)
+        languages.mark(root, config['words'])
         annotate_pages(root)
         self.root = root
         self.header = root.find(TEI + 'teiHeader')

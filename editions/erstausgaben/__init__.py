@@ -1,14 +1,19 @@
 """Erstausgaben nach dem Deutschen Textarchiv: Bd. 1 (1867), Bd. 2 (1885), Bd. 3
 (1894, zwei Teile)."""
 
+import json
 import re
 from pathlib import Path
 
 from tei2book.dom import TEI
+from tei2book.words import WordList
 
 from . import errata, notes, sperrsatz
 
 HERE = Path(__file__).parent
+WORDS = WordList(
+    **json.loads((HERE / 'words.json').read_text(encoding='utf-8'))
+)
 
 
 def _head(div):
@@ -51,6 +56,7 @@ K1 = {
     'idp': '',
     'br_levels': 2,
     'table_dir': HERE / 'tables' / 'k1',
+    'words': WORDS,
     'toc_contents': 'Inhalt des ersten Bandes (Erstausgabe)',
     'marks_after_stop': True,
     'raw_fixes': [
@@ -336,6 +342,7 @@ K2 = {
     'br_levels': 3,
     'marks_after_stop': True,
     'table_dir': HERE / 'tables' / 'k2',
+    'words': WORDS,
     'toc_contents': 'Inhaltsverzeichnis (Erstausgabe)',
     'raw_fixes': [
         ('n="4)" xml:id="seg2pn_6_1"', 'n="38)" xml:id="seg2pn_6_1"'),
@@ -549,6 +556,7 @@ K31 = {
     'br_levels': 3,
     'marks_after_stop': True,
     'table_dir': HERE / 'tables' / 'k31',
+    'words': WORDS,
     'part_label': ' im ersten Teil',
     'toc_contents': 'Inhaltsverzeichnis des ersten Teils (Erstausgabe)',
     'raw_fixes': [
@@ -658,6 +666,7 @@ K32 = {
     'br_levels': 3,
     'marks_after_stop': True,
     'table_dir': HERE / 'tables' / 'k32',
+    'words': WORDS,
     'part_label': ' im zweiten Teil',
     'toc_title': 'Titel des zweiten Teils (Erstausgabe)',
     'toc_contents': 'Inhaltsverzeichnis des zweiten Teils (Erstausgabe)',

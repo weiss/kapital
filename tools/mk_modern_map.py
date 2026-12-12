@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Build the spelling table for the 'modern' variant (variants/modern_map.json).
+"""Build the spelling table for the 'modern' variant (variants/modern_map.json)
+and, from the same decisions, the list of foreign and German words that both
+spellings use to find foreign passages (editions/erstausgaben/words.json).
 
 Input: the word forms of all volumes (tools/dump_vocab.py), e.g.
 
@@ -343,19 +345,33 @@ def main():
         if new != base[0]:
             table[w] = [new, 'manual']
             kinds['manual'] += 1
-    foreign = sorted(
+    foreign = {
         w
         for w in vocab
         if zf(w) >= 3.0 and zf(w) > z(table.get(w, [w])[0]) + 0.5
-    )
-    out = ROOT / 'variants' / 'modern_map.json'
-    json.dump(
-        {'map': dict(sorted(table.items())), 'foreign': foreign},
-        open(out, 'w'),
-        ensure_ascii=False,
-        indent=0,
-    )
-    print(dict(kinds), '->', out)
+    }
+    ambiguous = {
+        w
+        for w, (_, kind) in table.items()
+        if kind == 'foreign?' or w in foreign
+    }
+    german = {
+        w
+        for w, (_, kind) in table.items()
+        if kind in ('sz', 'word', 'compound')
+    }
+    words = {
+        'foreign': sorted(foreign),
+        'ambiguous': sorted(ambiguous),
+        'german': sorted(german - foreign),
+    }
+    for out, data in (
+        (ROOT / 'variants' / 'modern_map.json', dict(sorted(table.items()))),
+        (ROOT / 'editions' / 'erstausgaben' / 'words.json', words),
+    ):
+        with open(out, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=0)
+    print(dict(kinds))
 
 
 if __name__ == '__main__':

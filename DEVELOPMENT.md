@@ -144,6 +144,8 @@ editions/<edition>/      eine Textgrundlage
   errata.py              Textkorrekturen (Druckfehler, Erfassungsfehler)
   sperrsatz.py           Erfassungsfehler im Sperrsatz
   notes.py               nicht transkribierte Fußnoten aus Tabellen
+  words.json             fremde und deutsche Wörter, an denen der Konverter
+                         fremdsprachige Stellen erkennt (erzeugt, s. unten)
 variants/                optionale Textbearbeitungen (Orthographie), s. unten
 tools/                   Umschläge, Wortliste der Variante modern, Prüfungen
 experiments/             abgebrochener Pilot: Bd. 1 nach der 4. Auflage aus
@@ -219,9 +221,10 @@ Was die editorische Notiz nur zusammenfasst:
   Zahl sind Füllpunkte in Aufstellungen und bleiben, nur ohne Umbruch.
 - **Griechisch** steht aufrecht, auch wo der Druck es kursiv setzt.
 - **Fremdsprachen:** Englische, französische und italienische Zitate und
-  Quellenangaben erkennt `tei2book/languages.py` an ihren Funktionswörtern; das
-  DTA markiert keine Sprachen. Sie tragen im EPUB `lang`, im PDF gelten ihre
-  Trennmuster (nur diese, ohne die französischen Abstände vor Satzzeichen).
+  Quellenangaben erkennt `tei2book/languages.py` an ihren Funktionswörtern und
+  an der Wortliste der Ausgabe (`words.json`); das DTA markiert keine Sprachen.
+  Sie tragen im EPUB `lang`, im PDF gelten ihre Trennmuster (nur diese, ohne
+  die französischen Abstände vor Satzzeichen).
 - **Formeln** (Bd. 1): Bögen über zusammengehörigen Gliedern wie im Druck statt
   Klammern, die Buchstaben c, v, m mit Klammer über den Beträgen.
 - **PDF:** 11 pt auf 13 pt Zeilenabstand, Fußnoten mit sieben Zeilen auf sechs
@@ -267,7 +270,8 @@ ausweist; die editorische Notiz listet diese Stellen aus den Dateien auf.
 1890, Bd. 2: 2. Aufl. 1893, Bd. 3: 1894):
 
 - Neues Verzeichnis `editions/<name>/` mit eigenem `__init__.py` (`VOLUMES`),
-  `sources/` und Umschlägen.
+  `sources/` und Umschlägen. Jeder Teil braucht unter `words` eine `WordList`;
+  sie darf anfangs leer sein.
 - Aufruf mit `make EDITION=<name>`.
 - Der Konverter erwartet TEI im DTA-Basisformat. Eine Grundlage, die nicht als
   TEI vorliegt (etwa eine OCR), muss zuerst in diese Form gebracht werden.
@@ -305,8 +309,9 @@ Lässt der Duden zwei Schreibungen zu, gilt die von ihm empfohlene („von Neuem
 Wortformen und Satzbau bleiben („andren“, „verschiedne“, „geschehn“).
 
 - **Wortliste:** `variants/modern_map.json`, erzeugt aus allen Wortformen der
-  drei Bände (braucht `pip install wordfreq spylls` und das deutsche
-  Wörterbuch `de_DE_frami.dic`/`.aff` aus
+  drei Bände, zusammen mit `editions/erstausgaben/words.json` (braucht
+  `pip install wordfreq spylls` und das deutsche Wörterbuch
+  `de_DE_frami.dic`/`.aff` aus
   [LibreOffice/dictionaries](https://github.com/LibreOffice/dictionaries/tree/master/de)
   in `build/`):
 
@@ -314,6 +319,10 @@ Wortformen und Satzbau bleiben („andren“, „verschiedne“, „geschehn“)
   python3 tools/dump_vocab.py build/vocab.json
   python3 tools/mk_modern_map.py build/vocab.json
   ```
+
+  Nach Textkorrekturen und nach Änderungen an `variants/modern_overrides.py`
+  beide Skripte neu laufen lassen: Die Tabelle enthält nur Wörter, die sich
+  ändern; eine neue Wortform ohne Eintrag bleibt ohne Meldung, wie sie ist.
 
   - Regeln wie th→t, aa→a, c→k/z, -iren→-ieren, -niss→-nis, Ae→Ä erzeugen
     Kandidaten. Ein Kandidat gewinnt, wenn er im heutigen Deutsch deutlich
@@ -360,7 +369,7 @@ Wortformen und Satzbau bleiben („andren“, „verschiedne“, „geschehn“)
   Ersetzung greift, zeigt das Protokoll.
 - **Nicht angetastet:**
   - Fremdsprachiges. Ein Wort gilt als fremdsprachig, wenn die Mehrzahl der
-    Wörter um es herum auf der Fremdwortliste steht.
+    Wörter um es herum auf der Fremdwortliste steht (`words.json`).
   - Frühneuhochdeutsche Zitate (Luther), erkannt an typischen Wortformen
     innerhalb von „…“.
 - **Protokoll:** Der Bau der EPUBs schreibt alle Änderungen nach

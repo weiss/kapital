@@ -8,12 +8,14 @@ modern_overrides.py. Foreign words (tei2book/words.py) and passages
 Grunde → zugrunde).
 """
 
+import json
 import re
 from collections import Counter
+from pathlib import Path
 
 from tei2book import languages
 from tei2book.dom import TEI
-from tei2book.words import BREAKS, TABLE, WORD, blocks, foreign_flags, segments
+from tei2book.words import BREAKS, WORD, blocks, segments
 
 from .modern_spots import COMMAS, EDGES, KEEP, SPELLINGS, THOUSANDS
 
@@ -37,7 +39,11 @@ NOTICE = (
     ' Formen der drei Bände mit Einzelentscheidungen.'
 )
 
-MAP = {k: v[0] for k, v in TABLE['map'].items()}
+TABLE = Path(__file__).with_name('modern_map.json')
+MAP = {
+    old: new
+    for old, (new, _) in json.loads(TABLE.read_text(encoding='utf-8')).items()
+}
 MASS_DAT = re.compile(
     r'(?:em|im|^demselben|^denselben|^selben|^gesellschaftlicher)$'
 )
@@ -852,7 +858,7 @@ def transform(root, part):
                 offsets.append((pos + m.start(), pos + m.end()))
             joined += t
             pos += len(t)
-        flags = foreign_flags(words)
+        flags = part['words'].foreign_flags(words)
         historic_quotes(joined, offsets, flags)
         for start, end, _ in languages.passages(joined, offsets, flags):
             for i, (x, y) in enumerate(offsets):

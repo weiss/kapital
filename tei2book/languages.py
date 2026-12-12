@@ -6,7 +6,7 @@ import re
 from lxml import etree
 
 from .dom import TEI, XML
-from .words import BLOCKS, WORD, blocks, foreign_flags, segments
+from .words import BLOCKS, WORD, blocks, segments
 
 FUNCTION = {
     'en': set(
@@ -253,11 +253,11 @@ def put(node, items):
             last = it
 
 
-def mark(root):
+def mark(root, word_list):
     for blk in list(blocks(root)):
         segs = segments(blk)
         text = ''.join(getattr(e, a) for e, a in segs)
         words = [m.span() for m in WORD.finditer(text)]
-        flags = foreign_flags([text[a:b] for a, b in words])
+        flags = word_list.foreign_flags([text[a:b] for a, b in words])
         for a, b, lang in reversed(passages(text, words, flags)):
             wrap(blk, a, b, lang)

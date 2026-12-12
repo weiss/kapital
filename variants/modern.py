@@ -910,6 +910,8 @@ def adjust(vol):
     for key in ('pages_note', 'pages_note_pdf'):
         if key in vol:
             vol[key] = _notice(vol[key])
+    if 'pdf_parts' in vol:
+        vol['pdf_parts'] = [modernize_text(s) for s in vol['pdf_parts']]
     if 'corrections' in vol:
         vol['corrections'] = [_notice(s) for s in vol['corrections']]
     vol['principle'] = (

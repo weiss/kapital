@@ -924,17 +924,13 @@ def adjust(vol):
                 part[key] = modernize_text(part[key])
         if part.get('formulas'):
             part['formulas'] = [
-                (
-                    f
-                    if f.startswith('img:')
-                    else LONG.sub(
-                        rep_long,
-                        re.sub(
-                            r'(?<!\\)\b[A-Za-zÄÖÜäöüß]{2,}\b',
-                            lambda m: MAP.get(m.group(0), m.group(0)),
-                            f,
-                        ),
-                    )
+                LONG.sub(
+                    rep_long,
+                    re.sub(
+                        r'(?<!\\)\b[A-Za-zÄÖÜäöüß]{2,}\b',
+                        lambda m: MAP.get(m.group(0), m.group(0)),
+                        f,
+                    ),
                 )
                 for f in part['formulas']
             ]

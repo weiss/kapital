@@ -170,16 +170,13 @@ def is_empty_table(e):
 def en_dashes(root):
     """Em dashes of the print as en dashes, as in present-day German typesetting
     (ranges, Gedankenstrich)."""
-    n = 0
     for e in root.find(TEI + 'text').iter():
         if not isinstance(e.tag, str):
             continue
         for attr in ('text', 'tail'):
             v = getattr(e, attr)
             if v and '—' in v:
-                n += v.count('—')
                 setattr(e, attr, v.replace('—', '–'))
-    return n
 
 
 DOTS = re.compile(r'(^|[^\s.])(\s?)\.((?:\s?\.){2,})(?=\s*(.?))')
@@ -299,34 +296,6 @@ def link_page(item, prefix):
         item.insert(0, a)
 
 
-def insert_table_notes(root, part):
-    """Footnotes whose markers stand in untranscribed tables, after the table
-    (group) they belong to."""
-    groups = []
-    for t in root.iter(TEI + 'table'):
-        if not is_empty_table(t):
-            continue
-        prev = t.getprevious()
-        if (
-            groups
-            and prev is not None
-            and is_empty_table(prev)
-            and not (prev.tail or '').strip()
-        ):
-            groups[-1] = t
-        else:
-            groups.append(t)
-    for tid, (n, inner, *_) in part['table_notes'].items():
-        if (part['table_dir'] / f'tab-{tid}.txt').exists():
-            continue
-        last = groups[part['tables'].index(tid)]
-        note = etree.fromstring(
-            f'<note xmlns="{TEI_NS}" place="foot" n="{n}">{inner}</note>'
-        )
-        note.tail, last.tail = last.tail, None
-        last.addnext(note)
-
-
 def lift_table(tab):
     """Move a table out of the inline element that wraps it together with its
     caption."""
@@ -406,7 +375,7 @@ def dehyphenate(s):
             plain,
         )
     )
-    stats, kept = Counter(), Counter()
+    stats = Counter()
     pat = re.compile(
         rf"(?P<w1>[{LETTER}'’]+)(?P<c0>(?:</hi>)*)-"
         rf"(?P<close>(?:</hi>)*)"
@@ -439,13 +408,11 @@ def dehyphenate(s):
         else:
             kind, a, hy, b = 'join', w1, '', w2
         stats[kind] += 1
-        if kind != 'join':
-            kept[a + hy + sep + b] += 1
         if sep:
             return a + m['c0'] + hy + tags + pbs + sep + b
         return a + m['c0'] + hy + tags + b + pbs
 
-    return pat.sub(repl, s), stats, kept
+    return pat.sub(repl, s), stats
 
 
 # ---------------------------------------------------------------- XHTML helpers
@@ -520,8 +487,7 @@ def noteref_link(parent, href, label, cls, rid=None):
 
 
 class Converter:
-    def __init__(self, vol, fmt='epub'):
-        self.vol = vol
+    def __init__(self, fmt='epub'):
         self.fmt = fmt
         self.pending_pb = []
         self.pages = []
@@ -1105,7 +1071,6 @@ def join_centered(root):
 def wrap_narrow(root):
     """Thin spaces don't stretch in justified text, but allow a break; keep the
     group together."""
-    n = 0
     for e in list(root.iter()):
         if not isinstance(e.tag, str):
             continue
@@ -1127,8 +1092,6 @@ def wrap_narrow(root):
                 sp = etree.Element(H + 'span', {'class': 'nobr'})
                 sp.text, sp.tail = g.replace('\u202f', '\u2009'), rest
                 parent.insert(pos + k, sp)
-            n += len(groups)
-    return n
 
 
 def split_displays(root):
@@ -1392,14 +1355,12 @@ class Book:
     def __init__(self, vol, fmt='epub'):
         self.vol = vol
         self.fmt = fmt
-        self.C = Converter(vol, fmt)
+        self.C = Converter(fmt)
         self.files = []
         self.file_seq = 0
         self.first_body = None
         self.stats = Counter()
-        self.kept = Counter()
         self.merged = 0
-        self.dashes = 0
         self.note_groups = []
         self.notes_files = []
         self.note_file = {}
@@ -1413,17 +1374,14 @@ class Book:
             self.merged += merge_note_chains(root)
             if part.get('struct_hook'):
                 part['struct_hook'](root)
-            if part.get('table_notes'):
-                insert_table_notes(root, part)
             normalize_greek(root)
-            s, st, kp = dehyphenate(etree.tostring(root, encoding='unicode'))
+            s, st = dehyphenate(etree.tostring(root, encoding='unicode'))
             s = spaced_hyphens(s)
             self.stats.update(st)
-            self.kept.update(kp)
             root = etree.fromstring(s.encode('utf-8'))
             merge_empty_tables(root)
             fill_tables(root, part)
-            self.dashes += en_dashes(root)
+            en_dashes(root)
             ellipses(root)
             if part.get('marks_after_stop'):
                 marks_after_stop(root)
@@ -1826,11 +1784,7 @@ class Book:
                         e = C.new_block(etree.Element('x'), 'p', 'imprint')
                         C.inline(p, e)
                         etree.strip_tags(e, H + 'strong')
-                        notes = last_html.find(f'.//{H}section[@class="notes"]')
-                        if notes is not None:
-                            notes.addprevious(e)
-                        else:
-                            target.getparent().append(e)
+                        target.getparent().append(e)
                     tidy(last_html)
                 else:
                     for p in c.findall(TEI + 'p'):

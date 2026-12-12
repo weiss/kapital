@@ -4,8 +4,6 @@
 import re
 from pathlib import Path
 
-from lxml import etree
-
 from tei2book.dom import TEI
 
 from . import errata, notes, sperrsatz

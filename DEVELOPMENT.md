@@ -158,8 +158,8 @@ experiments/             abgebrochener Pilot: Bd. 1 nach der 4. Auflage aus
     getrennte Stück nennt nach `:` die Klammern, die es überspannen. Im PDF
     stehen geschweifte Klammern, im EPUB eckige.
 - `tables`: IDs der leeren `<table>`, in Dokumentreihenfolge. Zu jeder ID gehört
-  die Abschrift `tables/<teil>/tab-<ID>.txt` (siehe unten); fehlt sie, steht ein
-  Hinweis mit Link auf das Faksimile.
+  die Abschrift `tables/<teil>/tab-<ID>.txt` (siehe unten); fehlt sie, bricht
+  der Bau ab.
 - `table_notes`: Fußnoten, deren Marken in einer leeren Tabelle stehen und die
   das DTA deshalb nicht erfasst hat; Schlüssel ist die Tabellen-ID (Bd. 1:
   `notes.py`).

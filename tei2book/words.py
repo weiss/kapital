@@ -64,18 +64,18 @@ def segments(block):
     nested blocks' content."""
     out = []
 
-    def walk(e, top):
+    def walk(e):
         if e.text:
             out.append((e, 'text'))
         for c in e:
             if isinstance(c.tag, str) and c.tag in BLOCKS:
                 pass
             elif isinstance(c.tag, str):
-                walk(c, False)
+                walk(c)
             if c.tail:
                 out.append((c, 'tail'))
 
-    walk(block, True)
+    walk(block)
     return out
 
 

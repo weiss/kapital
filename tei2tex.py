@@ -470,12 +470,6 @@ class TeX:
             return '_{' + self.math(c) + '}'
         if t == 'sup':
             return '^{' + self.math(c) + '}'
-        if t in ('em', 'i'):
-            return r'\text{\emph{' + self.inl(c) + '}}'
-        if t == 'sup' or t == 'a':
-            return r'\text{' + self.inline_el(c) + '}'
-        if t == 'img':
-            return r'\text{' + self.inline_el(c) + '}'
         k0 = k[:1]
         if k0 == ['rek'] or 'seg' in k:
             return self.math(c)
@@ -518,10 +512,6 @@ class TeX:
             return r'\text{' + esc(c.text) + r'}\quad '
         if 'nobr' in k:
             return self.mtext(c.text)
-        if 'pb' in k:
-            return r'\text{' + self.pb(c) + '}'
-        if 'grc' in k:
-            return r'\text{' + self.inline_el(c) + '}'
         raise SystemExit(f'unhandled math <{t}> {k}')
 
     # -- blocks -------------------------------------------------------------
@@ -635,8 +625,6 @@ class TeX:
                 + r'\end{itemize}'
                 + '\n\n'
             )
-        if t == 'section':
-            return ''.join(self.block(x) for x in b)
         if t == 'span':
             return self.flow_par(self.inline_el(b), indent=False)
         raise SystemExit(f'unhandled block <{t}> {k}')
@@ -866,11 +854,6 @@ class TeX:
             ti, pg = tr.find(f'{H}td[@class="ti"]'), tr.find(
                 f'{H}td[@class="pg"]'
             )
-            if ti is None:
-                out.append(
-                    r'\tocbook{' + ' '.join(self.inl(td) for td in tr) + '}'
-                )
-                continue
             a = ti.find(H + 'a')
             lv = int(k[0][2:]) if k and k[0][2:].isdigit() else 0
             if a is None:

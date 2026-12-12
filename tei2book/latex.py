@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from .book import Book
-from .dom import TEI, H, classes, local, table_rows, text_of
+from .dom import TEI, H, classes, local, remove_keep_tail, table_rows, text_of
 from .setoff import is_calc, sec_title
 from .stamp import build_time, build_version, german_date
 from .tabular import Cell, Tabular
@@ -40,6 +40,7 @@ SPECIAL.update(
     }
 )
 ESC = re.compile('[' + re.escape(''.join(SPECIAL)) + ']')
+HEADINGS = ('h1', 'h2', 'h3', 'h4', 'h5', 'h6')
 LEVELS = ['hdI', 'hdII', 'hdIII', 'hdIV', 'hdV', 'hdVI']
 
 
@@ -54,6 +55,22 @@ def esc(s):
 
 BABEL = {'en': 'british', 'fr': 'french', 'it': 'italian'}
 LINING = r'\addfontfeatures{Numbers=Lining}'
+
+# font of the lines of a title page and space below them
+TITLE = {
+    't-main': (r'\maintitlefont', '1.2em'),
+    't-von': (r'\small', '.4em'),
+    't-author': (r'\authorfont', '2.5em'),
+    't-vol': (r'\large', '1.2em'),
+    't-ed': (r'\normalsize', '2em'),
+    't-copy': (r'\footnotesize', '0pt'),
+    't-imprint': (r'\normalsize', '.8em'),
+    't-ny': (r'\small', '0pt'),
+}
+
+
+def macro(name, value):
+    return rf'\newcommand{{\{name}}}{{{value}}}'
 
 
 def environment(name, body, options=''):
@@ -125,6 +142,39 @@ def lining_runs(body):
                     )
         run = []
     return '\n\n'.join(paras)
+
+
+def keep_together(body):
+    """Corrections that need the LaTeX of the whole body."""
+    body = LONE_PB.sub(
+        lambda m: '\n\n\\' + m.group(2) + '{\\pbm' + m.group(1), body
+    )
+    body = lining_runs(body)
+    body = INTRO.sub(r'\1\n\n\\nobreak\n', body)
+    # the other volume of a split edition has no target for these links
+    here = set(re.findall(r'\\(?:pb|pbm|pbx|label)\{([^}]+)\}', body))
+    return re.sub(
+        r'\\hyperref\[([^\]]+)\]\{',
+        lambda m: m.group(0) if m.group(1) in here else '{',
+        body,
+    )
+
+
+def split_for_print(out, marks, split):
+    """The two halves of a volume with continuous page numbers, the second
+    beginning with the front matter again."""
+    cut = marks[split['at']][0]
+    start, end = marks[split['move']]
+    front = [x for name in split['front'] for x in out[slice(*marks[name])]]
+    mainmatter = (
+        r'\mainmatter\setcounter{page}{\numexpr'
+        r'\getpagerefnumber{x-kapital-last}+'
+        r'\ifodd\getpagerefnumber{x-kapital-last} 2\else 1\fi}'
+    )
+    return [
+        out[:cut] + out[start:end],
+        front + [mainmatter] + out[cut:start] + out[end:],
+    ]
 
 
 class PdfBook(Book):
@@ -555,7 +605,7 @@ class TeX:
         t, k = local(b), classes(b)
         if t == 'p':
             return self.paragraph(b)
-        if t in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
+        if t in HEADINGS:
             return self.heading(b)
         if t == 'div' and 'list' in k:
             hang = '[1.5em]' if 'corr' in k else '[1em]'
@@ -718,13 +768,7 @@ class TeX:
             for s in pbs
         )
         for s in pbs:
-            par, prev = s.getparent(), s.getprevious()
-            if s.tail:
-                if prev is not None:
-                    prev.tail = (prev.tail or '') + s.tail
-                else:
-                    par.text = (par.text or '') + s.tail
-            par.remove(s)
+            remove_keep_tail(s)
         title = self.inl(h).replace('\x00', '')
         title = re.sub(r'\\cenline\{(.*)\}', r'\1', title)
         out = []
@@ -735,32 +779,23 @@ class TeX:
             out.append(r'\clearpage')
         if toc and lv <= self.chap:
             out.append(r'\thispagestyle{plain.scrheadings}')
-        marks, original = [], self.book.vol['original']
+        marks = []
         if h.get('id'):
             marks.append(r'\phantomsection\label{' + h.get('id') + '}')
             lab = self.labels.get(h.get('id'))
             if lab:
+                level = self.levels[h.get('id')] - 1
                 marks.append(
-                    r'\bookmark[level='
-                    + str(self.levels[h.get('id')] - 1)
-                    + ',dest='
-                    + h.get('id')
-                    + ']{'
-                    + lab.replace('\\', '').replace('{', '').replace('}', '')
+                    rf'\bookmark[level={level},dest={h.get("id")}]'
+                    + '{'
+                    + re.sub(r'[\\{}]', '', lab)
                     + '}'
                 )
+                head = esc(running(lab, self.book.vol['original']))
                 if lv <= self.chap:
-                    marks.append(
-                        r'\markboth{'
-                        + esc(running(lab, original))
-                        + '}{'
-                        + esc(running(lab, original))
-                        + '}'
-                    )
+                    marks.append(rf'\markboth{{{head}}}{{{head}}}')
                 elif lv == self.chap + 1:
-                    marks.append(
-                        r'\markright{' + esc(running(lab, original)) + '}'
-                    )
+                    marks.append(rf'\markright{{{head}}}')
         style = max(1, lv - (self.chap - 2)) if toc else lv
         out.append(
             '\\'
@@ -777,26 +812,6 @@ class TeX:
     # -- documents ------------------------------------------------------------
 
     def titlepage(self, sec):
-        sizes = {
-            't-main': r'\maintitlefont',
-            't-von': r'\small',
-            't-author': r'\authorfont',
-            't-vol': r'\large',
-            't-ed': r'\normalsize',
-            't-copy': r'\footnotesize',
-            't-imprint': r'\normalsize',
-            't-ny': r'\small',
-        }
-        space = {
-            't-main': '1.2em',
-            't-von': '.4em',
-            't-author': '2.5em',
-            't-vol': '1.2em',
-            't-ed': '2em',
-            't-copy': '0pt',
-            't-imprint': '.8em',
-            't-ny': '0pt',
-        }
         out = [
             r'\cleardoublepage',
             r'\thispagestyle{empty}',
@@ -808,6 +823,7 @@ class TeX:
                 out.append(self.block(b))
                 continue
             c = k[0] if k else ''
+            font, space = TITLE.get(c, ('', '1em'))
             if c == 't-main':
                 out.append(r'\vspace*{.08\textheight}')
                 if b.get('id'):
@@ -817,14 +833,7 @@ class TeX:
             txt = self.inl(b).replace('\x00', '')
             txt = re.sub(r'\\pb\{([^}]*)\}\{[^}]*\}', r'\\pbx{\1}', txt)
             out.append(
-                '{'
-                + sizes.get(c, '')
-                + ' '
-                + txt
-                + r'\par}'
-                + r'\vspace{'
-                + space.get(c, '1em')
-                + '}'
+                '{' + font + ' ' + txt + r'\par}' + r'\vspace{' + space + '}'
             )
             if c == 't-vol':
                 out.append(r'\TeilVermerk')
@@ -832,73 +841,52 @@ class TeX:
         return '\n'.join(out) + '\n'
 
     def imprint(self):
-        vol = self.book.vol
-        version = build_version()
-        urls = ', '.join(
-            r'\url{'
-            + text_of(p.header.find(f'.//{TEI}idno[@type="URLWeb"]'))
-            + '}'
+        vol, version = self.book.vol, build_version()
+        urls = [
+            text_of(p.header.find(f'.//{TEI}idno[@type="URLWeb"]'))
             for p in self.book.parts
-        )
-        return (
-            '\n'.join(
-                [
-                    r'\clearpage\thispagestyle{empty}\vspace*{\fill}',
-                    r'{\footnotesize\raggedright\setlength{\parindent}{0pt}'
-                    r'\setlength{\parskip}{.5em}',
-                    f'Textgrundlage: {vol["transcription"]}, '
-                    + urls
-                    + r'.\par',
-                    'Diese Ausgabe steht unter der Lizenz '
-                    + vol['license'][0]
-                    + r', \url{'
-                    + vol['license'][1]
-                    + r'}. Die editorische Notiz am'
-                    r' Ende des Bandes nennt die Textgrundlage '
-                    r'und alle Eingriffe.\par',
-                    (
-                        r'Bearbeitet von '
-                        + esc(vol['editor'][0])
-                        + r'. Hinweise auf Fehler bitte an \href{mailto:'
-                        + vol['editor'][2]
-                        + r'}{\nolinkurl{'
-                        + vol['editor'][2]
-                        + r'}}.\par'
-                        if vol.get('editor')
-                        else ''
-                    ),
-                    (
-                        r'EPUB und PDF frei unter \url{'
-                        + vol['homepage']
-                        + r'}.\par'
-                        if vol.get('homepage')
-                        else ''
-                    ),
-                    ' '.join(
-                        esc(x) + '.'
-                        for x in (
-                            vol.get('publisher'),
-                            vol.get('printer')
-                            and 'Druckausgabe: ' + vol['printer'],
-                        )
-                        if x
-                    )
-                    + r'\par',
-                    r'Gesetzt in Crimson Pro, Griechisch in Gentium Book.\par',
-                    ', '.join(
-                        filter(
-                            None,
-                            (
-                                version and 'Version ' + esc(version),
-                                german_date(build_time()),
-                            ),
-                        )
-                    )
-                    + r'.\par}',
-                    '',
-                ]
+        ]
+        pars = [
+            f'Textgrundlage: {vol["transcription"]}, '
+            + ', '.join(rf'\url{{{u}}}' for u in urls),
+            'Diese Ausgabe steht unter der Lizenz'
+            rf' {vol["license"][0]}, \url{{{vol["license"][1]}}}. Die'
+            ' editorische Notiz am Ende des Bandes nennt die Textgrundlage und'
+            ' alle Eingriffe',
+        ]
+        if vol.get('editor'):
+            name, _, mail = vol['editor']
+            pars.append(
+                f'Bearbeitet von {esc(name)}. Hinweise auf Fehler bitte an'
+                rf' \href{{mailto:{mail}}}{{\nolinkurl{{{mail}}}}}'
             )
-            + '\n'
+        if vol.get('homepage'):
+            pars.append(rf'EPUB und PDF frei unter \url{{{vol["homepage"]}}}')
+        printer = vol.get('printer') and f'Druckausgabe: {vol["printer"]}'
+        pars += [
+            '. '.join(esc(x) for x in (vol.get('publisher'), printer) if x),
+            'Gesetzt in Crimson Pro, Griechisch in Gentium Book',
+            (f'Version {esc(version)}, ' if version else '')
+            + german_date(build_time()),
+        ]
+        return (
+            '\\clearpage\\thispagestyle{empty}\\vspace*{\\fill}\n'
+            r'{\footnotesize\raggedright\setlength{\parindent}{0pt}'
+            '\\setlength{\\parskip}{.5em}\n'
+            + '\n'.join(rf'{x}.\par' for x in pars if x)
+            + '}\n\n'
+        )
+
+    def dedication(self, sec):
+        self.in_note += 1
+        text = ''.join(self.inl(p).replace('\x00', '') + r'\par' for p in sec)
+        self.in_note -= 1
+        return (
+            r'\cleardoublepage\thispagestyle{empty}\vspace*{.15\textheight}'
+            '\n'
+            r'\begingroup\centering\linespread{1.3}\selectfont '
+            + text
+            + r'\endgroup'
         )
 
     def document(self):
@@ -930,67 +918,27 @@ class TeX:
                         docs[-1]['title'] = True
                     continue
                 if 'dedication' in k:
-                    cur.append(
-                        r'\cleardoublepage\thispagestyle{empty}'
-                        r'\vspace*{.15\textheight}'
-                    )
-                    self.in_note += 1
-                    cur.append(
-                        r'\begingroup\centering\linespread{1.3}\selectfont '
-                        + ''.join(
-                            self.inl(p).replace('\x00', '') + r'\par'
-                            for p in sec
-                        )
-                        + r'\endgroup'
-                    )
-                    self.in_note -= 1
+                    cur.append(self.dedication(sec))
                     continue
                 for x in sec:
                     cur.append(self.block(x))
-                    self.prev_heading = local(x) in (
-                        'h1',
-                        'h2',
-                        'h3',
-                        'h4',
-                        'h5',
-                        'h6',
-                    )
+                    self.prev_heading = local(x) in HEADINGS
             marks[name] = (start, len(cur))
-        split = b.vol.get('print_split')
-        if split:
-            out, (cut, _), moved = (
-                docs[0]['out'],
-                marks[split['at']],
-                marks[split['move']],
-            )
-            front = [
-                x for name in split['front'] for x in out[slice(*marks[name])]
-            ]
-            first = out[:cut] + out[moved[0] : moved[1]]
-            second = (
-                front
-                + [
-                    r'\mainmatter\setcounter{page}{\numexpr'
-                    r'\getpagerefnumber{x-kapital-last}+'
-                    r'\ifodd\getpagerefnumber{x-kapital-last} 2\else 1\fi}'
-                ]
-                + out[cut : moved[0]]
-                + out[moved[1] :]
-            )
-            docs = [{'out': first}, {'out': second}]
-        return ['\n'.join(d['out'] + notice) for d in docs]
+        bodies = [d['out'] for d in docs]
+        if b.vol.get('print_split'):
+            bodies = split_for_print(bodies[0], marks, b.vol['print_split'])
+        return ['\n'.join(body + notice) for body in bodies]
 
     def write(self, path, language):
         vol = self.book.vol
+        split = vol.get('print_split')
         bodies = self.document()
-        paths = (
-            [Path(path)]
-            if len(bodies) == 1
-            else [
-                Path(path).with_name(f'{Path(path).stem}-{i}.tex')
+        paths = [Path(path)]
+        if len(bodies) > 1:
+            paths = [
+                paths[0].with_name(f'{paths[0].stem}-{i}.tex')
                 for i in range(1, len(bodies) + 1)
             ]
-        )
         digits = max(
             (
                 len(re.sub(r'\D', '', m))
@@ -1000,52 +948,34 @@ class TeX:
             default=1,
         )
         for i, (p, body) in enumerate(zip(paths, bodies)):
-            body = LONE_PB.sub(
-                lambda m: '\n\n\\' + m.group(2) + '{\\pbm' + m.group(1), body
-            )
-            body = lining_runs(body)
-            body = INTRO.sub(r'\1\n\n\\nobreak\n', body)
-            here = set(re.findall(r'\\(?:pb|pbm|pbx|label)\{([^}]+)\}', body))
-            body = re.sub(
-                r'\\hyperref\[([^\]]+)\]\{',
-                lambda m: m.group(0) if m.group(1) in here else '{',
-                body,
-            )
-            title = vol['title']
+            title, half = vol['title'], ''
             if len(bodies) > 1:
-                title = title.replace(')', f', {vol["pdf_parts"][i]})')
-            tex = '\n'.join(
-                [
-                    r'\newcommand{\Sprache}{' + language + '}',
-                    r'\newcommand{\Titel}{'
-                    + esc(f'{vol["author"][0]}: {title}')
-                    + '}',
-                    (
-                        r'\newcommand{\KapitalOther}{' + paths[1 - i].stem + '}'
-                        if vol.get('print_split')
-                        else ''
-                    ),
-                    (
-                        r'\newcommand{\TeilVermerk}{{\itshape '
-                        + vol['pdf_parts'][i][0].upper()
-                        + vol['pdf_parts'][i][1:]
-                        + r'\par}\vspace{1em}}'
-                        if vol.get('print_split')
-                        else ''
-                    ),
-                    r'\newcommand{\FnWidest}{' + '0' * digits + '}',
-                    r'\input{praeambel}',
-                    (
-                        r'\AtEndDocument{\label{kapital-last}}'
-                        if vol.get('print_split') and i == 0
-                        else ''
-                    ),
-                    r'\begin{document}',
-                    r'\frontmatter',
-                    body,
-                    r'\end{document}',
-                    '',
-                ]
-            )
-            p.write_text(tex, encoding='utf-8')
+                half = vol['pdf_parts'][i]
+                title = title.replace(')', f', {half})')
+            note = half[:1].upper() + half[1:]
+            tex = [
+                macro('Sprache', language),
+                macro('Titel', esc(f'{vol["author"][0]}: {title}')),
+                macro('KapitalOther', paths[1 - i].stem) if split else '',
+                (
+                    macro(
+                        'TeilVermerk', rf'{{\itshape {note}\par}}\vspace{{1em}}'
+                    )
+                    if split
+                    else ''
+                ),
+                macro('FnWidest', '0' * digits),
+                r'\input{praeambel}',
+                (
+                    r'\AtEndDocument{\label{kapital-last}}'
+                    if split and i == 0
+                    else ''
+                ),
+                r'\begin{document}',
+                r'\frontmatter',
+                keep_together(body),
+                r'\end{document}',
+                '',
+            ]
+            p.write_text('\n'.join(tex), encoding='utf-8')
         return paths

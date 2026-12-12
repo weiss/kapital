@@ -11,7 +11,7 @@ Satz und Rechtschreibung bearbeitet sind, steht in [EDITORIAL.md](EDITORIAL.md).
 make            # EPUBs: build/erstausgaben/kapital-{1,2,3}.epub
 make check      # EPUBs mit EPUBCheck prüfen, auch Warnungen sind Fehler
 make pdf        # PDFs: build/erstausgaben/kapital-{1-1,1-2,2,3-1,3-2}.pdf
-make dist       # EPUBs und PDFs in beiden Fassungen, wie im Release
+make dist       # EPUBs und PDFs in beiden Fassungen; -j4 baut parallel
 make jackets    # nach make pdf: Schutzumschläge, kapital-<teil>-umschlag.pdf
 make covers     # Umschlagbilder der EPUBs neu rendern
 make clean      # build/ löschen

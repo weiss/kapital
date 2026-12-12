@@ -25,7 +25,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Build EPUBs and PDFs
-        run: make dist
+        run: make -j"$(nproc)" -O dist
       - name: Name release assets
         run: |
           mkdir dist

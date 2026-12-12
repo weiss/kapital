@@ -22,13 +22,17 @@ DATEENV := $(if $(EPOCH),SOURCE_DATE_EPOCH=$(EPOCH)) \
 TEXENV  := TEXINPUTS=.:$(CURDIR)/latex: TTFONTS=$(CURDIR)/latex/fonts: \
            $(if $(EPOCH),$(DATEENV) FORCE_SOURCE_DATE=1)
 
-.PHONY: all dist check pdf covers jackets clean
+.PHONY: all dist dist-original dist-modern check pdf covers jackets clean
 
 all: $(EPUBS)
 
-# EPUBs und PDFs in beiden Fassungen, wie im Release
-dist:
+# EPUBs und PDFs in beiden Fassungen, wie im Release; -j4 baut parallel
+dist: dist-original dist-modern
+
+dist-original:
 	$(MAKE) VARIANT= all pdf
+
+dist-modern:
 	$(MAKE) VARIANT=modern all pdf
 
 $(OUT)/kapital-%.epub: $(SOURCES)

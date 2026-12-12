@@ -56,6 +56,14 @@ def esc(s):
 BABEL = {'en': 'british', 'fr': 'french', 'it': 'italian'}
 LINING = r'\addfontfeatures{Numbers=Lining}'
 
+MATHS = ('rek', 'frac', 'lab', 'ov', 'stack', 'cases', 'brz')
+# commands for set-off lines by class
+LINES = {
+    'c': 'cenline',
+    'et': 'etline',
+    'right': 'rline',
+    'blockish': 'etline',
+}
 # font of the lines of a title page and space below them
 TITLE = {
     't-main': (r'\maintitlefont', '1.2em'),
@@ -294,33 +302,15 @@ class TeX:
             return r'\rlap{' + self.inl(c) + '}'
         if k[:1] == ['rek'] and 'disp' in k:
             return self.block_mark(r'\dispf{' + self.display(c) + '}')
-        if k[:1] == ['rek'] or k[:1] in (
-            ['frac'],
-            ['lab'],
-            ['ov'],
-            ['stack'],
-            ['cases'],
-            ['brz'],
-        ):
+        if k[:1] and k[0] in MATHS:
             m = self.math_el(c)
             if re.search(r'\\(ovarc|lab|nt|brz)', m):
                 return r'\mathpad{$' + m + '$}'
             return '$' + m + '$'
-        if 'c' in k:
+        command = next((v for x, v in LINES.items() if x in k), None)
+        if command:
             return self.block_mark(
-                r'\cenline{' + self.lining(c) + self.inl(c) + '}'
-            )
-        if 'et' in k:
-            return self.block_mark(
-                r'\etline{' + self.lining(c) + self.inl(c) + '}'
-            )
-        if 'right' in k:
-            return self.block_mark(
-                r'\rline{' + self.lining(c) + self.inl(c) + '}'
-            )
-        if 'blockish' in k:
-            return self.block_mark(
-                r'\etline{' + self.lining(c) + self.inl(c) + '}'
+                rf'\{command}{{{self.lining(c)}{self.inl(c)}}}'
             )
         if 'line' in k:
             return self.inl(c) + r'\\' + '\n'

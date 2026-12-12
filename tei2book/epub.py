@@ -227,61 +227,19 @@ def nav_doc(book):
     return nav
 
 
-def ncx_doc(book, uid):
-    toc, pages = full_toc(book), book.C.pages
-    NS = 'http://www.daisy.org/z3986/2005/ncx/'
-    N = '{%s}' % NS
-    ncx = etree.Element(N + 'ncx', nsmap={None: NS}, version='2005-1')
-    ncx.set(XML + 'lang', 'de')
-    head = etree.SubElement(ncx, N + 'head')
-    for n, c in (
-        ('dtb:uid', uid),
-        ('dtb:depth', str(max(l for l, *_ in toc))),
-        ('dtb:totalPageCount', '0'),
-        ('dtb:maxPageNumber', '0'),
-    ):
-        etree.SubElement(head, N + 'meta', name=n, content=c)
-    etree.SubElement(etree.SubElement(ncx, N + 'docTitle'), N + 'text').text = (
-        book.vol['title']
-    )
-    navmap = etree.SubElement(ncx, N + 'navMap')
-    targets = []
+NCX_NS = 'http://www.daisy.org/z3986/2005/ncx/'
 
-    def emit(parent, nodes):
-        for n in nodes:
-            np_ = etree.SubElement(
-                parent, N + 'navPoint', id=f'np{len(targets) + 1}'
-            )
-            etree.SubElement(
-                etree.SubElement(np_, N + 'navLabel'), N + 'text'
-            ).text = n['label']
-            etree.SubElement(np_, N + 'content', src=n['href'])
-            targets.append((n['href'], np_))
-            emit(np_, n['children'])
 
-    emit(navmap, build_nav_tree(toc))
-    plist = etree.SubElement(ncx, N + 'pageList')
-    etree.SubElement(
-        etree.SubElement(plist, N + 'navLabel'), N + 'text'
-    ).text = f'Seiten der {book.vol["original"]}'
-    kinds = [
-        ('normal', int(n)) if n.isdigit() else ('front', roman(n))
-        for n in (label.split('/')[-1] for label, _, _ in pages)
-    ]
-    unique = len(set(kinds)) == len(kinds)
-    for i, ((label, f, pid), (kind, num)) in enumerate(zip(pages, kinds), 1):
-        pt = etree.SubElement(
-            plist,
-            N + 'pageTarget',
-            id=f'pt{i}',
-            type=kind,
-            value=str(num if unique else i),
-        )
-        etree.SubElement(
-            etree.SubElement(pt, N + 'navLabel'), N + 'text'
-        ).text = label
-        etree.SubElement(pt, N + 'content', src=f'text/{f}#{pid}')
-        targets.append((f'text/{f}#{pid}', pt))
+def ncx_el(parent, tag, label=None, **attrs):
+    """An element of the NCX, with its label."""
+    e = etree.SubElement(parent, f'{{{NCX_NS}}}{tag}', **attrs)
+    if label:
+        ncx_el(ncx_el(e, 'navLabel'), 'text').text = label
+    return e
+
+
+def play_order(book, targets):
+    """Number the (href, element) pairs in reading order."""
     pos = {}
     for k, (name, doc) in enumerate(book.files):
         pos[f'text/{name}'] = (k, -1)
@@ -293,6 +251,54 @@ def ncx_doc(book, uid):
     }
     for t, e in targets:
         e.set('playOrder', str(order[pos[t]]))
+
+
+def ncx_doc(book, uid):
+    toc, pages = full_toc(book), book.C.pages
+    ncx = etree.Element(
+        f'{{{NCX_NS}}}ncx', nsmap={None: NCX_NS}, version='2005-1'
+    )
+    ncx.set(XML + 'lang', 'de')
+    head = ncx_el(ncx, 'head')
+    for name, content in (
+        ('dtb:uid', uid),
+        ('dtb:depth', str(max(level for level, *_ in toc))),
+        ('dtb:totalPageCount', '0'),
+        ('dtb:maxPageNumber', '0'),
+    ):
+        ncx_el(head, 'meta', name=name, content=content)
+    ncx_el(ncx_el(ncx, 'docTitle'), 'text').text = book.vol['title']
+    targets = []
+
+    def emit(parent, nodes):
+        for n in nodes:
+            point = ncx_el(
+                parent, 'navPoint', n['label'], id=f'np{len(targets) + 1}'
+            )
+            ncx_el(point, 'content', src=n['href'])
+            targets.append((n['href'], point))
+            emit(point, n['children'])
+
+    emit(ncx_el(ncx, 'navMap'), build_nav_tree(toc))
+    page_list = ncx_el(ncx, 'pageList', f'Seiten der {book.vol["original"]}')
+    kinds = [
+        ('normal', int(n)) if n.isdigit() else ('front', roman(n))
+        for n in (label.split('/')[-1] for label, _, _ in pages)
+    ]
+    unique = len(set(kinds)) == len(kinds)
+    for i, ((label, f, pid), (kind, num)) in enumerate(zip(pages, kinds), 1):
+        href = f'text/{f}#{pid}'
+        page = ncx_el(
+            page_list,
+            'pageTarget',
+            label,
+            id=f'pt{i}',
+            type=kind,
+            value=str(num if unique else i),
+        )
+        ncx_el(page, 'content', src=href)
+        targets.append((href, page))
+    play_order(book, targets)
     return ncx
 
 
@@ -391,81 +397,76 @@ def opf_doc(book, uid, now, items, spine):
 '''
 
 
+CONTAINER = (
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<container version="1.0"'
+    ' xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+    '<rootfiles><rootfile full-path="OEBPS/content.opf"'
+    ' media-type="application/oebps-package+xml"/>'
+    '</rootfiles></container>'
+)
+
+
+def resolve_links(data, book):
+    """Fill in the files of the links to pages and notes, which are only known
+    when the book is complete."""
+    pages = {label: f'{f}#{pid}' for label, f, pid in book.C.pages}
+    data = re.sub(
+        rb'@@PAGE:([^@]+)@@',
+        lambda m: pages[m.group(1).decode()].encode(),
+        data,
+    )
+    return re.sub(
+        rb'@@NOTES@@#(fn\d+)',
+        lambda m: book.note_file[m[1].decode()].encode() + b'#' + m[1],
+        data,
+    )
+
+
+def manifest_item(id_, href, media_type, properties=None):
+    extra = f' properties="{properties}"' if properties else ''
+    return f'<item id="{id_}" href="{href}" media-type="{media_type}"{extra}/>'
+
+
 def package(book, out):
-    vol = book.vol
+    vol, patterns = book.vol, book.vol['patterns']
     uid = 'urn:uuid:' + str(uuid.uuid5(uuid.NAMESPACE_URL, vol['uid_key']))
-    page_map = {label: f'{f}#{pid}' for label, f, pid in book.C.pages}
     stamp = build_time()
     now = stamp.strftime('%Y-%m-%dT%H:%M:%SZ')
-    texts = [('cover.xhtml', cover_doc(vol))] + book.files
-
-    opf_items, spine = [], []
+    xhtml = 'application/xhtml+xml'
+    items = [
+        manifest_item('css', 'css/kapital.css', 'text/css'),
+        manifest_item(
+            'cover-img', 'images/cover.png', 'image/png', 'cover-image'
+        ),
+    ]
+    spine = []
     with zipfile.ZipFile(out, 'w') as z:
-        z.writestr(
-            zipfile.ZipInfo('mimetype', stamp.timetuple()[:6]),
-            'application/epub+zip',
-            compress_type=zipfile.ZIP_STORED,
-        )
 
-        def put(name, data):
-            z.writestr(
-                zipfile.ZipInfo(name, stamp.timetuple()[:6]),
-                data,
-                compress_type=zipfile.ZIP_DEFLATED,
-            )
+        def put(name, data, compression=zipfile.ZIP_DEFLATED):
+            info = zipfile.ZipInfo(name, stamp.timetuple()[:6])
+            z.writestr(info, data, compress_type=compression)
 
-        put(
-            'META-INF/container.xml',
-            '<?xml version="1.0" encoding="utf-8"?>\n'
-            '<container version="1.0"'
-            ' xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
-            '<rootfiles><rootfile full-path="OEBPS/content.opf"'
-            ' media-type="application/oebps-package+xml"/>'
-            '</rootfiles></container>',
-        )
+        put('mimetype', 'application/epub+zip', zipfile.ZIP_STORED)
+        put('META-INF/container.xml', CONTAINER)
         put('OEBPS/css/kapital.css', CSS.read_bytes())
         put('OEBPS/images/cover.png', Path(vol['cover']).read_bytes())
-        opf_items.append(
-            '<item id="css" href="css/kapital.css" media-type="text/css"/>'
-        )
-        opf_items.append(
-            '<item id="cover-img" href="images/cover.png"'
-            ' media-type="image/png" properties="cover-image"/>'
-        )
-        for name, doc in texts:
-            data = serialize(doc, vol['patterns'])
-            data = re.sub(
-                rb'@@PAGE:([^@]+)@@',
-                lambda m: page_map[m.group(1).decode()].encode(),
-                data,
+        for name, doc in [('cover.xhtml', cover_doc(vol))] + book.files:
+            put(
+                f'OEBPS/text/{name}',
+                resolve_links(serialize(doc, patterns), book),
             )
-            data = re.sub(
-                rb'@@NOTES@@#(fn\d+)',
-                lambda m: (
-                    f'{book.note_file[m.group(1).decode()]}#'.encode()
-                    + m.group(1)
-                ),
-                data,
-            )
-            put(f'OEBPS/text/{name}', data)
-            iid = 'x-' + name.replace('.xhtml', '')
-            opf_items.append(
-                f'<item id="{iid}" href="text/{name}"'
-                ' media-type="application/xhtml+xml"/>'
-            )
-            spine.append(f'<itemref idref="{iid}"/>')
-        put('OEBPS/nav.xhtml', serialize(nav_doc(book), vol['patterns']))
+            id_ = 'x-' + name.replace('.xhtml', '')
+            items.append(manifest_item(id_, f'text/{name}', xhtml))
+            spine.append(f'<itemref idref="{id_}"/>')
+        put('OEBPS/nav.xhtml', serialize(nav_doc(book), patterns))
         put(
             'OEBPS/toc.ncx',
             b'<?xml version="1.0" encoding="utf-8"?>\n'
             + etree.tostring(ncx_doc(book, uid), encoding='utf-8'),
         )
-        opf_items.append(
-            '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml"'
-            ' properties="nav"/>'
-        )
-        opf_items.append(
-            '<item id="ncx" href="toc.ncx"'
-            ' media-type="application/x-dtbncx+xml"/>'
-        )
-        put('OEBPS/content.opf', opf_doc(book, uid, now, opf_items, spine))
+        items += [
+            manifest_item('nav', 'nav.xhtml', xhtml, 'nav'),
+            manifest_item('ncx', 'toc.ncx', 'application/x-dtbncx+xml'),
+        ]
+        put('OEBPS/content.opf', opf_doc(book, uid, now, items, spine))

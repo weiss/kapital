@@ -124,6 +124,7 @@ tei2book/                gemeinsame Module
   languages.py           englische, französische, italienische Stellen
   formulas.py            Formeln: TeX-Teilmenge → XHTML
   typography.py          geschützte Leerzeichen, Striche (G′), Umbrüche
+  setoff.py              abgesetzte Zeilen erkennen: Rechnungen, Zwischentitel
   notice.py              editorische Notiz
   stamp.py               Version und Datum des Builds
 kapital.css              Stylesheet aller Bände

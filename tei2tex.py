@@ -8,6 +8,7 @@ from pathlib import Path
 import tei2epub as T
 from tei2book.dom import TEI, H, text_of
 from tei2book.notice import LICENSE_URL
+from tei2book.setoff import is_calc, sec_title
 from tei2book.stamp import build_time, build_version, german_date
 
 HERE = Path(__file__).resolve().parent
@@ -81,7 +82,6 @@ def cls(e):
 BABEL = {'en': 'british', 'fr': 'french', 'it': 'italian'}
 TOP_TYPES = 'lt'
 LINING = r'\addfontfeatures{Numbers=Lining}'
-calc = T.is_calc
 
 
 def plain(e):
@@ -274,19 +274,22 @@ class TeX:
             return '$' + m + '$'
         if 'c' in k:
             return self.block_mark(
-                r'\cenline{' + (LINING if calc(c) else '') + self.inl(c) + '}'
+                r'\cenline{'
+                + (LINING if is_calc(c) else '')
+                + self.inl(c)
+                + '}'
             )
         if 'et' in k:
             return self.block_mark(
-                r'\etline{' + (LINING if calc(c) else '') + self.inl(c) + '}'
+                r'\etline{' + (LINING if is_calc(c) else '') + self.inl(c) + '}'
             )
         if 'right' in k:
             return self.block_mark(
-                r'\rline{' + (LINING if calc(c) else '') + self.inl(c) + '}'
+                r'\rline{' + (LINING if is_calc(c) else '') + self.inl(c) + '}'
             )
         if 'blockish' in k:
             return self.block_mark(
-                r'\etline{' + (LINING if calc(c) else '') + self.inl(c) + '}'
+                r'\etline{' + (LINING if is_calc(c) else '') + self.inl(c) + '}'
             )
         if 'line' in k:
             return self.inl(c) + r'\\' + '\n'
@@ -557,7 +560,7 @@ class TeX:
             plain_par = 'cont' not in k and 'verse' not in k
             first = plain_par and self.after_heading_take()
             club = first or self.after_sec
-            self.after_sec = T.sec_title(b)
+            self.after_sec = sec_title(b)
             par = self.flow_par(self.inl(b), indent=plain_par and not first)
             if club:
                 par = r'{\clubpenalty=10000 ' + par.rstrip() + '\\par}\n\n'
@@ -581,7 +584,7 @@ class TeX:
             return (
                 r'\begin{hanglist}'
                 + ('[1.5em]' if 'corr' not in k else '[0pt]')
-                + (LINING if calc(b) else '')
+                + (LINING if is_calc(b) else '')
                 + '\n'
                 + ''.join(items)
                 + r'\end{hanglist}'

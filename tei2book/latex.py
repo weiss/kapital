@@ -154,6 +154,7 @@ class PdfBook(Book):
 class TeX:
     def __init__(self, book):
         self.book = book
+        self.patterns = book.vol['patterns']
         self.pages = {label: pid for label, _, pid in book.C.pages}
         self.notes = {}
         self.levels = {
@@ -181,6 +182,9 @@ class TeX:
         return href.split('#', 1)[1] if '#' in href else None
 
     # -- inline -----------------------------------------------------------
+
+    def lining(self, e):
+        return LINING if is_calc(e, self.patterns) else ''
 
     def inl(self, e, text=True):
         out = [esc(e.text)] if text else []
@@ -274,22 +278,19 @@ class TeX:
             return '$' + m + '$'
         if 'c' in k:
             return self.block_mark(
-                r'\cenline{'
-                + (LINING if is_calc(c) else '')
-                + self.inl(c)
-                + '}'
+                r'\cenline{' + self.lining(c) + self.inl(c) + '}'
             )
         if 'et' in k:
             return self.block_mark(
-                r'\etline{' + (LINING if is_calc(c) else '') + self.inl(c) + '}'
+                r'\etline{' + self.lining(c) + self.inl(c) + '}'
             )
         if 'right' in k:
             return self.block_mark(
-                r'\rline{' + (LINING if is_calc(c) else '') + self.inl(c) + '}'
+                r'\rline{' + self.lining(c) + self.inl(c) + '}'
             )
         if 'blockish' in k:
             return self.block_mark(
-                r'\etline{' + (LINING if is_calc(c) else '') + self.inl(c) + '}'
+                r'\etline{' + self.lining(c) + self.inl(c) + '}'
             )
         if 'line' in k:
             return self.inl(c) + r'\\' + '\n'
@@ -560,7 +561,7 @@ class TeX:
             plain_par = 'cont' not in k and 'verse' not in k
             first = plain_par and self.after_heading_take()
             club = first or self.after_sec
-            self.after_sec = sec_title(b)
+            self.after_sec = sec_title(b, self.patterns)
             par = self.flow_par(self.inl(b), indent=plain_par and not first)
             if club:
                 par = r'{\clubpenalty=10000 ' + par.rstrip() + '\\par}\n\n'
@@ -584,7 +585,7 @@ class TeX:
             return (
                 r'\begin{hanglist}'
                 + ('[1.5em]' if 'corr' not in k else '[0pt]')
-                + (LINING if is_calc(b) else '')
+                + self.lining(b)
                 + '\n'
                 + ''.join(items)
                 + r'\end{hanglist}'
@@ -1182,12 +1183,7 @@ class TeX:
             )
             title = vol['title']
             if len(bodies) > 1:
-                title = title.replace(
-                    ')',
-                    ', '
-                    + ('erster', 'zweiter', 'dritter')[i]
-                    + (' Teil)' if vol.get('print_split') else ' Theil)'),
-                )
+                title = title.replace(')', f', {vol["pdf_parts"][i]})')
             tex = '\n'.join(
                 [
                     r'\newcommand{\Sprache}{' + language + '}',
@@ -1201,8 +1197,9 @@ class TeX:
                     ),
                     (
                         r'\newcommand{\TeilVermerk}{{\itshape '
-                        + ('Erster', 'Zweiter')[i]
-                        + r' Teil\par}\vspace{1em}}'
+                        + vol['pdf_parts'][i][0].upper()
+                        + vol['pdf_parts'][i][1:]
+                        + r'\par}\vspace{1em}}'
                         if vol.get('print_split')
                         else ''
                     ),

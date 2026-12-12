@@ -188,7 +188,8 @@ class Notice:
             if part['formula_pages']:
                 self.formulas(part)
             if part['figure_page']:
-                self.figure(part)
+                note = part['figure']['note']
+                self.para(note.format(part['figure_page']))
             if part.get('table_notes'):
                 self.table_notes(part)
             if part['text_tables']:
@@ -206,13 +207,6 @@ class Notice:
             ' der Satzweise des Drucks.'
             + part.get('formula_note', '')
             + ('' if self.pdf else part.get('formula_note_epub', ''))
-        )
-
-    def figure(self, part):
-        self.para(
-            'Die Strichgrafik der drei Arbeitstage'
-            f' (S. {part["figure_page"]}) fehlt in der Transkription und ist'
-            ' nach dem Faksimile nachgesetzt.'
         )
 
     def table_notes(self, part):

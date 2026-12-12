@@ -212,6 +212,16 @@ K1 = {
         '759',
     ],
     'table_notes': notes.K1,
+    'figure': {
+        'rows': [
+            (f'Arbeitstag {roman}.', [('a', 6), ('b', extra), ('c', 0)])
+            for roman, extra in (('I', 1), ('II', 3), ('III', 6))
+        ],
+        'note': (
+            'Die Strichgrafik der drei Arbeitstage (S. {}) fehlt in der'
+            ' Transkription und ist nach dem Faksimile nachgesetzt.'
+        ),
+    },
     'text_table_note': (
         ' Wo eine Tabelle für die Zeile zu breit ist, ist sie geteilt: die'
         ' Tabellen B, C und D (S. 690–692) und die Übersicht der'
@@ -250,6 +260,7 @@ VOL1 = {
             ' selbst ist wiedergegeben.'
         ),
     ],
+    'pdf_parts': ('erster Teil', 'zweiter Teil'),
     'print_split': {
         'at': '16.xhtml',
         'move': '28.xhtml',
@@ -708,6 +719,7 @@ VOL3 = {
         ' Originals, verlinkte Fußnoten, Seitenzählung der Erstausgabe.'
     ),
     'parts': [K31, K32],
+    'pdf_parts': ('erster Theil', 'zweiter Theil'),
     'emphasis_note': (
         ' Kursiv gesetzt sind im Druck nur die Zeichen £ und ℔ (hier aufrecht)'
         ' sowie Griechisches.'
@@ -767,6 +779,21 @@ for _vol in VOLUMES.values():
                 ' {extent}). Exemplar der Staatsbibliothek zu Berlin –'
                 ' Preußischer Kulturbesitz, Signatur {shelfmark}.'
             ),
+            'patterns': {
+                # im Inhaltsverzeichnis: Bücher, Einträge der obersten Ebene
+                'book': r'\bBuch\b',
+                'contents_top': (
+                    r'\w+ Kapitel|Vorwort|Vorrede|Inhaltsverzeichnis|Nachtr'
+                    r'|Anhang'
+                ),
+                # Kapitel, deren Abschnitte in einer Datei bleiben
+                'undivided': r'Nachtrag|Anhang',
+                'appendix': r'Anhang',
+                # Absätze, die Zwischenüberschriften sind (Anhang zu Bd. 1)
+                'section_title': r'\s*§\.\s\d+\.\s',
+                # Gleichheitszeichen, die keine Rechnung anzeigen
+                'no_calc': r'Kapital [IVX]+ =',
+            },
             'transcription': 'Deutsches Textarchiv',
             'transcription_note': (
                 'Das Deutsche Textarchiv (DTA) der Berlin-Brandenburgischen'

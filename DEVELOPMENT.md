@@ -177,6 +177,8 @@ experiments/             abgebrochener Pilot: Bd. 1 nach der 4. Auflage aus
 - `toc_fixes`, `toc_skip`, `toc_title`: Korrekturen fürs Inhaltsverzeichnis.
 - `marks_after_stop`: Fußnotenzeichen, die der Druck vor Satzzeichen und
   schließende Anführungszeichen setzt, dahinter stellen.
+- `figure`: Ersatz für die leere `<figure/>`, Zeilen aus beschrifteten Strecken,
+  und der Satz dazu in der Notiz.
 - `formula_note` (dazu `formula_note_epub`), `text_table_note`: Ergänzungen der
   editorischen Notiz zu Formeln und Tabellen.
 
@@ -185,13 +187,16 @@ Auf Bandebene:
 - Angaben zum Werk, für alle Bände gleich: `author`, `original_editor`,
   `series`, `citation`, `transcription`, `facsimile`, `license`, `editor`,
   `publisher` usw.; `original` nennt die Druckvorlage („Erstausgabe“).
+- `patterns`: reguläre Ausdrücke, an denen der Konverter Bücher, Anhänge und
+  Zwischenüberschriften der Vorlage erkennt.
 - `corrections`, `structure` (dazu `structure_epub`, `structure_pdf`),
   `factual_note`, `emphasis_note` und `pages_note` (dazu `pages_note_pdf`),
   `footnote_note` für die Abschnitte der Notiz.
 - `print_split`: teilt einen Band für den Druck in zwei PDFs mit durchlaufender
   Seitenzählung. `at` nennt die erste Datei des zweiten Teils, `move` einen
   Abschnitt, der ans Ende des ersten Teils vorgezogen wird, `front` den
-  Vorspann, den der zweite Teil wiederholt.
+  Vorspann, den der zweite Teil wiederholt. `pdf_parts` benennt die PDFs eines
+  Bandes, der in mehreren erscheint.
 
 ### Satzdetails
 

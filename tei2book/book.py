@@ -93,9 +93,8 @@ class Book:
 
     def endnotes(self):
         toc = self.C.toc
-        book = min(
-            (t[0] for t in toc if re.search(r'\bBuch\b', t[1])), default=0
-        )
+        is_book = re.compile(self.vol['patterns']['book']).search
+        book = min((t[0] for t in toc if is_book(t[1])), default=0)
         firsts = Counter(
             next(t[0] for t in toc if t[2] == f) for f in {t[2] for t in toc}
         )
@@ -128,11 +127,7 @@ class Book:
                     chain.append(toc[j])
                     j += 1
                 for t in chain:
-                    if (
-                        t[0] <= book
-                        and re.search(r'\bBuch\b', t[1])
-                        or id(t) in shown
-                    ):
+                    if t[0] <= book and is_book(t[1]) or id(t) in shown:
                         continue
                     shown.add(id(t))
                     tag = f'h{min(4, 2 + max(t[0], book + 1) - book - 1)}'
@@ -270,10 +265,7 @@ class Book:
                 pending = []
             if not label:
                 continue
-            if re.match(
-                r'\w+ Kapitel|Vorwort|Vorrede|Inhaltsverzeichnis|Nachtr|Anhang',
-                label,
-            ):
+            if re.match(self.vol['patterns']['contents_top'], label):
                 lv, stack = 0, []
             else:
                 m = re.match(r'([IVX]+\.|\d+\)|[A-D][.)]|[a-c]\))\s', label)
@@ -316,6 +308,7 @@ class Book:
 
     def body(self, part):
         C = self.C
+        patterns = self.vol['patterns']
         body_el = part['root'].find(f'.//{TEI}body')
         buch = body_el.find(TEI + 'div')
         for c in body_el:
@@ -334,11 +327,11 @@ class Book:
             head = grp.find(TEI + 'head')
             htxt = text_of(head)
             subdivs = grp.findall(TEI + 'div')
-            if not subdivs or htxt.startswith(('Nachtrag', 'Anhang')):
+            if not subdivs or re.match(patterns['undivided'], htxt):
                 name = self.name()
                 html, body = self.start(name, htxt.rstrip('.'))
                 sec = el(body, 'section', 'chapter')
-                if htxt.startswith('Anhang'):
+                if re.match(patterns['appendix'], htxt):
                     sec.set(EPT, 'appendix')
                     sec.set('role', 'doc-appendix')
                 if first:

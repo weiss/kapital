@@ -7,13 +7,13 @@ import re
 from .dom import H
 
 BLOCK_LINES = ('c', 'et', 'right')
-SEC = re.compile(r'\s*§\.\s\d+\.\s')
 
 
-def is_calc(e):
+def is_calc(e, patterns):
     """A calculation set off from the text: it has an operator or a sum under
     a rule."""
-    s = re.sub(r'Kapital [IVX]+ =', '', ' '.join(''.join(e.itertext()).split()))
+    s = ' '.join(''.join(e.itertext()).split())
+    s = re.sub(patterns['no_calc'], '', s)
     return bool(re.search(r'[=+×]', s)) or (
         any('u' in (x.get('class') or '').split() for x in e.iter())
         and any(c.isdigit() for c in s)
@@ -29,6 +29,8 @@ def setoff(e):
     )
 
 
-def sec_title(e):
-    # „§. 1. …“ im Anhang zu Bd. 1: Zwischenüberschriften als Absatz
-    return e.tag == H + 'p' and SEC.match(''.join(e.itertext())) is not None
+def sec_title(e, patterns):
+    """A paragraph that serves as a heading."""
+    return e.tag == H + 'p' and bool(
+        re.match(patterns['section_title'], ''.join(e.itertext()))
+    )

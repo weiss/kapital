@@ -72,12 +72,12 @@ class EpubBook(Book):
                 balance_hangs(cells)
 
 
-def mark_intros(html):
+def mark_intros(html, patterns):
     # wie INTRO im PDF: ein Absatz, der mit Doppelpunkt abgesetzte Zeilen
     # einleitet, bleibt bei ihnen, ebenso ein Paragraphentitel beim Text
     for p in html.iter(H + 'p'):
         nxt = p.getnext()
-        if sec_title(p) or (
+        if sec_title(p, patterns) or (
             nxt is not None
             and setoff(nxt)
             and ''.join(p.itertext()).rstrip().endswith(':')
@@ -85,7 +85,7 @@ def mark_intros(html):
             p.set('class', ((p.get('class') or '') + ' intro').strip())
 
 
-def mark_calcs(html):
+def mark_calcs(html, patterns):
     # wie lining_runs im PDF: eine Rechnung über mehrere abgesetzte Zeilen
     # erhält durchgehend Versalziffern
     for parent in list(html.iter()):
@@ -94,14 +94,14 @@ def mark_calcs(html):
             if e is not None and setoff(e):
                 run.append(e)
                 continue
-            if any(is_calc(x) for x in run):
+            if any(is_calc(x, patterns) for x in run):
                 for x in run:
                     if any(ch.isdigit() for ch in ''.join(x.itertext())):
                         x.set('class', x.get('class') + ' calc')
             run = []
 
 
-def split_blocks(html):
+def split_blocks(html, patterns):
     """Lift centered and indented lines out of their paragraph: some reading
     systems (KOReader) mis-indent a paragraph that holds a block-level span."""
     html = etree.fromstring(etree.tostring(html))
@@ -141,15 +141,15 @@ def split_blocks(html):
             and nxt.tag == H + 'table'
         ):
             last.set('class', last.get('class') + ' keep')
-    mark_calcs(html)
-    mark_intros(html)
+    mark_calcs(html, patterns)
+    mark_intros(html, patterns)
     return html
 
 
-def serialize(html):
+def serialize(html, patterns):
     return (
         b'<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n'
-        + etree.tostring(split_blocks(html), encoding='utf-8')
+        + etree.tostring(split_blocks(html, patterns), encoding='utf-8')
     )
 
 
@@ -432,7 +432,7 @@ def package(book, out):
             ' media-type="image/png" properties="cover-image"/>'
         )
         for name, doc in texts:
-            data = serialize(doc)
+            data = serialize(doc, vol['patterns'])
             data = re.sub(
                 rb'@@PAGE:([^@]+)@@',
                 lambda m: page_map[m.group(1).decode()].encode(),
@@ -453,7 +453,7 @@ def package(book, out):
                 ' media-type="application/xhtml+xml"/>'
             )
             spine.append(f'<itemref idref="{iid}"/>')
-        put('OEBPS/nav.xhtml', serialize(nav_doc(book)))
+        put('OEBPS/nav.xhtml', serialize(nav_doc(book), vol['patterns']))
         put(
             'OEBPS/toc.ncx',
             b'<?xml version="1.0" encoding="utf-8"?>\n'

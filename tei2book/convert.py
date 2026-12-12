@@ -278,10 +278,10 @@ class Converter:
     def figure(self, c, out):
         self.part['figure_page'] = c.get('_page')
         box = el(out, 'span', 'arbeitstage')
-        for roman, extra in (('I', 1), ('II', 3), ('III', 6)):
+        for label, segs in self.part['figure']['rows']:
             row = el(box, 'span', 'at-row')
-            el(row, 'span', 'at-lab').text = f'Arbeitstag {roman}.'
-            self.line_figure(row, [('a', 6), ('b', extra), ('c', 0)])
+            el(row, 'span', 'at-lab').text = label
+            self.line_figure(row, segs)
 
     def noteref(self, note, out):
         label = (note.get('n') or '').rstrip(')').strip()

@@ -841,6 +841,10 @@ for _band in '23':
         'Engels, Friedrich',
     )
 
+_emphasis = (
+    'Sperrsatz, im Druck die einzige Form der Hervorhebung, ist als Kursive'
+    ' wiedergegeben; in Überschriften entfällt er.'
+)
 _digits = (
     ' Ziffern und Rechenzeichen sperrt der Druck oft nicht, und bei einzelnen'
     ' Buchstaben ist Sperrung nicht zu erkennen. Mit hervorgehoben sind sie, wo'
@@ -848,9 +852,8 @@ _digits = (
     ' angeben („20 Ellen Leinwand“), als Jahreszahl zu einem gesperrten Titel'
     ' oder als Initiale zu einem gesperrten Namen gehören („F. Engels“).'
 )
-VOLUMES['1']['emphasis_note'] = _digits
-VOLUMES['2']['emphasis_note'] += _digits
-VOLUMES['3']['emphasis_note'] += _digits
+for _vol in VOLUMES.values():
+    _vol['emphasis_note'] = _emphasis + _vol.get('emphasis_note', '') + _digits
 
 for _part, _fixes in (
     (K1, sperrsatz.K1 + errata.K1 + errata.K1_GREEK + errata.K1_TEXT),

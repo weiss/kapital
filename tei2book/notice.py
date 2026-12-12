@@ -130,9 +130,7 @@ class Notice:
         self.heading('Satz und Erschließung')
         self.items(
             [
-                'Sperrsatz, im Druck die einzige Form der Hervorhebung, ist als'
-                ' Kursive wiedergegeben; in Überschriften entfällt er.'
-                + vol.get('emphasis_note', ''),
+                vol['emphasis_note'],
                 (
                     'Silbentrennungen am Zeilenende sind aufgelöst.'
                     ' Geviertstriche (—) sind, wie heute im deutschen Satz'

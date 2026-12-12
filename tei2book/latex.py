@@ -42,8 +42,6 @@ SPECIAL.update(
 ESC = re.compile('[' + re.escape(''.join(SPECIAL)) + ']')
 HEADINGS = ('h1', 'h2', 'h3', 'h4', 'h5', 'h6')
 LEVELS = ['hdI', 'hdII', 'hdIII', 'hdIV', 'hdV', 'hdVI']
-
-
 HYPHEN = re.compile(r'(?<=[^\W\d_])-(?=[^\W\d_])')
 
 

@@ -4,7 +4,7 @@ introduces."""
 
 import re
 
-from .dom import H
+from .dom import H, classes
 
 BLOCK_LINES = ('c', 'et', 'right')
 
@@ -15,13 +15,12 @@ def is_calc(e, patterns):
     s = ' '.join(''.join(e.itertext()).split())
     s = re.sub(patterns['no_calc'], '', s)
     return bool(re.search(r'[=+×]', s)) or (
-        any('u' in (x.get('class') or '').split() for x in e.iter())
-        and any(c.isdigit() for c in s)
+        any('u' in classes(x) for x in e.iter()) and any(c.isdigit() for c in s)
     )
 
 
 def setoff(e):
-    c = (e.get('class') or '').split()
+    c = classes(e)
     return (
         e.tag == H + 'div'
         and 'list' in c

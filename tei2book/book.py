@@ -9,7 +9,7 @@ from collections import Counter
 from lxml import etree
 
 from .convert import Converter, link_page
-from .dom import EPT, TEI, H, add_text, el, local, text_of, xhtml_doc
+from .dom import EPT, TEI, H, add_text, classes, el, local, text_of, xhtml_doc
 from .notice import Notice
 from .source import Part
 from .typography import Typography
@@ -441,7 +441,7 @@ def heading_order(book):
         if name in book.notes_files:
             continue
         for e in doc.iter(H + 'span', *(H + f'h{i}' for i in range(1, 7))):
-            c = (e.get('class') or '').split()
+            c = classes(e)
             if e.tag == H + 'span':
                 if 'pb' in c:
                     order.append(('pb', e.get('id'), None, name))

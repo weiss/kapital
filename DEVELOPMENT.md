@@ -124,6 +124,8 @@ tei2book/                gemeinsame Module
   languages.py           englische, französische, italienische Stellen
   formulas.py            Formeln: TeX-Teilmenge → XHTML
   typography.py          geschützte Leerzeichen, Striche (G′), Umbrüche
+  notice.py              editorische Notiz
+  stamp.py               Version und Datum des Builds
 kapital.css              Stylesheet aller Bände
 latex/praeambel.tex      Präambel der PDFs
 latex/fonts/             Crimson Pro (variabel) und Gentium Book, SIL OFL

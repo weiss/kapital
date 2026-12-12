@@ -2,10 +2,8 @@
 """DTA TEI-P5 (Marx, Das Kapital) -> EPUB 3."""
 
 import argparse
-import datetime
 import difflib
 import importlib
-import os
 import re
 import sys
 import uuid
@@ -32,37 +30,15 @@ from tei2book.dom import (
     unwrap,
 )
 from tei2book.formulas import render_tex, split_top
+from tei2book.notice import Notice
 from tei2book.source import is_empty_table, read_part
+from tei2book.stamp import build_time, build_version
 from tei2book.typography import primes, tidy
-
-LICENSE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/deed.de'
 
 HERE = Path(__file__).parent
 CSS = HERE / 'kapital.css'
 
 
-def build_time():
-    epoch = os.environ.get('SOURCE_DATE_EPOCH')
-    if epoch:
-        return datetime.datetime.fromtimestamp(
-            int(epoch), datetime.timezone.utc
-        )
-    return datetime.datetime.now(datetime.timezone.utc)
-
-
-def build_version():
-    return os.environ.get('KAPITAL_VERSION', '')
-
-
-def german_date(t):
-    month = (
-        'Januar Februar März April Mai Juni Juli August September Oktober'
-        ' November Dezember'
-    ).split()[t.month - 1]
-    return f'{t.day}. {month} {t.year}'
-
-
-DTA_VIEW = 'https://www.deutschestextarchiv.de/book/view/{}?p={}'
 A11Y_SUMMARY = (
     'Fließtext mit gegliederten Überschriften, Inhaltsverzeichnis, verlinkten'
     ' Fußnoten und den Seitenzahlen der Erstausgabe; Tabellen und Formeln sind'
@@ -118,29 +94,6 @@ def link_page(item, prefix):
 
 
 # ---------------------------------------------------------------- XHTML helpers
-
-
-GREEK = re.compile('[\u0370-\u03ff\u1f00-\u1fff]+')
-
-
-def greek_spans(root):
-    """Greek words in text of our own, as span.grc like those of the
-    print."""
-    for e in list(root.iter()):
-        for attr in ('text', 'tail'):
-            s = getattr(e, attr) or ''
-            parts = GREEK.split(s)
-            if len(parts) == 1:
-                continue
-            setattr(e, attr, parts[0])
-            parent = e if attr == 'text' else e.getparent()
-            at = 0 if attr == 'text' else parent.index(e) + 1
-            for word, rest in zip(GREEK.findall(s), parts[1:]):
-                g = etree.Element(H + 'span', {'class': 'grc', 'lang': 'grc'})
-                g.set(XML + 'lang', 'grc')
-                g.text, g.tail = word, rest
-                parent.insert(at, g)
-                at += 1
 
 
 def balance_hangs(cells):
@@ -1223,277 +1176,12 @@ class Book:
     # -- editorial notice ---------------------------------------------------
 
     def notice(self):
-        C, vol = self.C, self.vol
         name = self.name('notiz')
         html, body = self.start(name, 'Editorische Notiz')
         sec = el(body, 'section', 'chapter notice')
         el(sec, 'h1', id='notiz').text = 'Editorische Notiz'
-        C.toc.append((1, 'Editorische Notiz', name, 'notiz'))
-
-        def para(*parts, cls=None):
-            p = el(sec, 'p', cls)
-            for x in parts:
-                if isinstance(x, tuple):
-                    el(p, 'a', href=x[1]).text = x[0]
-                else:
-                    add_text(p, x)
-            return p
-
-        def h(t):
-            el(sec, 'h2').text = t
-
-        def items(lst):
-            ul = el(sec, 'ul')
-            for it in lst:
-                el(ul, 'li').text = it
-
-        para(
-            vol.get(
-                'principle',
-                'Diese Ausgabe ist eine Leseausgabe der Erstausgabe. Sie gibt'
-                ' deren Text vollständig und in seiner Orthographie und'
-                ' Interpunktion wieder und berichtigt nur offensichtliche'
-                ' Fehler; alle Eingriffe sind im Folgenden genannt.',
-            )
-        )
-        h('Textgrundlage')
-        for part in vol['parts']:
-            hd = part['header']
-            bf = hd.find(f'.//{TEI}biblFull')
-            title = text_of(bf.find(f'.//{TEI}title[@type="volume"]'))
-            pub = text_of(bf.find(f'.//{TEI}publisher'))
-            place = text_of(bf.find(f'.//{TEI}pubPlace'))
-            date = text_of(bf.find(f'.//{TEI}date'))
-            extent = text_of(bf.find(f'.//{TEI}measure[@type="pages"]'))
-            shelf = text_of(hd.find(f'.//{TEI}idno[@type="shelfmark"]'))
-            urn = text_of(hd.find(f'.//{TEI}idno[@type="URN"]'))
-            url = text_of(hd.find(f'.//{TEI}idno[@type="URLWeb"]'))
-            ed = (
-                ' Hrsg. von Friedrich Engels.'
-                if bf.find(f'.//{TEI}editor') is not None or vol['index'] > 1
-                else ''
-            )
-            para(
-                'Karl Marx: Das Kapital. Kritik der politischen Oekonomie.'
-                f' {title}.{ed} {place}: {pub} {date} (Erstausgabe; {extent}).'
-                ' Exemplar der Staatsbibliothek zu Berlin – Preußischer'
-                f' Kulturbesitz, Signatur {shelf}. Transkription: ',
-                ('Deutsches Textarchiv', url),
-                f' (URN: {urn}).',
-            )
-        para(
-            'Das Deutsche Textarchiv (DTA) der Berlin-Brandenburgischen'
-            ' Akademie der Wissenschaften hat den Text im'
-            ' Double-Keying-Verfahren erfasst und in XML/TEI-P5 kodiert;'
-            ' verwendet wurde die TEI-Fassung vom 28. Februar 2025. Lizenz: ',
-            (
-                (
-                    'Creative Commons Namensnennung – Weitergabe unter gleichen'
-                    ' Bedingungen 4.0 (CC BY-SA 4.0)'
-                ),
-                LICENSE_URL,
-            ),
-            '. Diese Ausgabe ist eine Bearbeitung davon und steht unter'
-            ' derselben Lizenz.',
-        )
-
-        h('Textkorrekturen')
-        items(
-            vol.get('corrections', [])
-            + [
-                'Vom DTA ausgewiesene Korrekturen (sic/corr) sind übernommen.',
-                'Sachliche Fehler sind nicht berichtigt: Namen, Daten,'
-                ' Seitenangaben und der Wortlaut von Zitaten stehen wie im'
-                ' Druck' + vol.get('factual_note', '.') + ' Setzfehler in'
-                ' Zitaten sind dagegen berichtigt.',
-            ]
-        )
-        structure = vol.get('structure', []) + vol.get(
-            'structure_' + ('pdf' if self.fmt == 'pdf' else 'epub'), []
-        )
-        if structure:
-            h('Weitere Eingriffe')
-            items(structure)
-        if vol.get('spelling'):
-            h('Rechtschreibung')
-            para(vol['spelling'])
-
-        h('Satz und Erschließung')
-        pdf = self.fmt == 'pdf'
-        items(
-            [
-                'Sperrsatz, im Druck die einzige Form der Hervorhebung, ist als'
-                ' Kursive wiedergegeben; in Überschriften entfällt er.'
-                + vol.get('emphasis_note', ''),
-                (
-                    'Silbentrennungen am Zeilenende sind aufgelöst.'
-                    ' Geviertstriche (—) sind, wie heute im deutschen Satz'
-                    ' üblich, als Halbgeviertstriche (–) gesetzt,'
-                    ' Auslassungspunkte aus gesperrten Punkten („. . . .“) als'
-                    ' „…“; ein Punkt dicht am Wort bleibt als Satzpunkt stehen.'
-                ),
-                (
-                    'Fußnoten behalten ihre Zählung.'
-                    if pdf
-                    else (
-                        'Fußnoten behalten ihre Zählung und sind verlinkt; sie'
-                        ' stehen, nach Kapiteln geordnet, in den „Anmerkungen“'
-                        ' am Ende des Bandes.'
-                    )
-                )
-                + ' Über Seitengrenzen fortgesetzte Fußnoten sind'
-                ' zusammengeführt.' + vol.get('footnote_note', ''),
-                (
-                    'Die Seitenzahlen der Erstausgabe stehen am Rand, ein'
-                    ' Strich im Text markiert den Seitenwechsel.'
-                    + vol.get('pages_note_pdf', '')
-                    + ' Das ursprüngliche Inhaltsverzeichnis ist erhalten und'
-                    ' verweist auf die Seiten dieser Ausgabe.'
-                    if pdf
-                    else (
-                        'Die Seitenzählung der Erstausgabe ist als Seitenliste'
-                        ' enthalten.'
-                    )
-                    + vol.get('pages_note', '')
-                    + ' Das ursprüngliche Inhaltsverzeichnis ist erhalten und'
-                    ' verlinkt.'
-                ),
-                (
-                    'Bogensignaturen sind weggelassen; die griechischen'
-                    ' Buchstabenvarianten ϰ, ϱ, ϑ sind als κ, ρ, θ'
-                    ' wiedergegeben.'
-                ),
-            ]
-        )
-
-        gaps = [
-            (
-                p,
-                p['formula_pages'],
-                p.get('figure_page'),
-                p['text_tables'],
-            )
-            for p in vol['parts']
-        ]
-        if any(f or g or x or p.get('table_notes') for p, f, g, x in gaps):
-            h('Lücken der Vorlage, nach dem Faksimile ergänzt')
-        for part, fpages, fig, texts in gaps:
-            pre = part['prefix']
-            if fpages:
-                pages = sorted(set(int(x) for x in fpages))
-                para(
-                    f'{part["empty_formulas"]}'
-                    f' Formelfelder{part.get("part_label", "")} sind in der'
-                    ' DTA-Transkription leer geblieben (S.'
-                    f' {", ".join(pre + str(x) for x in pages)}). Sie sind hier'
-                    ' nach dem Faksimile des DTA nachgesetzt, einschließlich'
-                    ' der Satzweise des Drucks.'
-                    + part.get('formula_note', '')
-                    + ('' if pdf else part.get('formula_note_epub', ''))
-                )
-            if fig:
-                para(
-                    f'Die Strichgrafik der drei Arbeitstage (S. {fig}) fehlt in'
-                    ' der Transkription und ist nach dem Faksimile'
-                    ' nachgesetzt.'
-                )
-            if part.get('table_notes'):
-                tn = sorted(
-                    part['table_notes'].items(),
-                    key=lambda kv: part['tables'].index(kv[0]),
-                )
-
-                def page(tid, v):
-                    return v[2] if len(v) > 2 else re.match('[0-9]+', tid)[0]
-
-                where = '; '.join(
-                    f'S. {pre}{page(t, v)}: {v[0].rstrip(")")}' for t, v in tn
-                )
-                one = len(tn) == 1
-                para(
-                    f'{"Eine Fußnote" if one else f"{len(tn)} Fußnoten"}'
-                    f'{part.get("part_label", "")},'
-                    f' deren {"Marke in einer" if one else "Marken in den"}'
-                    f' nicht transkribierten Tabelle{"" if one else "n"}'
-                    f' {"steht, fehlt" if one else "stehen, fehlen"} in der'
-                    f' DTA-Transkription ganz ({where}). Sie'
-                    f' {"ist" if one else "sind"} nach dem Faksimile ergänzt.'
-                )
-
-            def page_list(pairs):
-                p = el(sec, 'p', 'pagelist')
-                for i, (page, facs) in enumerate(
-                    sorted(set(pairs), key=lambda x: int(x[1]))
-                ):
-                    if i:
-                        add_text(p, ', ')
-                    el(p, 'a', href=DTA_VIEW.format(part['dir'], facs)).text = (
-                        f'S.\u00a0{pre}{page}'
-                    )
-
-            if texts:
-                para(
-                    f'{sum(c for _, _, c in texts)}'
-                    f' Tabellen{part.get("part_label", "")}, die das DTA nicht'
-                    ' transkribiert hat, sind nach dem Faksimile abgeschrieben'
-                    ' und neu gesetzt: mit waagerechten Linien allein und mit'
-                    ' waagerechten Spaltenköpfen, wo der Druck sie stürzt.'
-                    + part.get('text_table_note', '')
-                    + ' Seiten:'
-                )
-                page_list((page, facs) for page, facs, _ in texts)
-                fixed = [
-                    (
-                        c.getparent().getparent().get('_page'),
-                        c.get('_corr'),
-                        c.get('_sic'),
-                    )
-                    for c in part['root'].iter(TEI + 'cell')
-                    if c.get('_sic')
-                ]
-                if fixed:
-                    para(
-                        (
-                            f'In diesen Tabellen sind {len(fixed)} Angaben'
-                            ' berichtigt, die'
-                            if len(fixed) > 1
-                            else (
-                                'In diesen Tabellen ist eine Angabe'
-                                ' berichtigt, die'
-                            )
-                        )
-                        + f' der Rechengang oder die Schreibweise der Tabelle'
-                        f' selbst als Druckfehler ausweist: '
-                        + '; '.join(
-                            f'S.\u00a0{pre}{page} „{corr}“ statt „{sic}“'
-                            for page, corr, sic in fixed
-                        )
-                        + '. Andere Unstimmigkeiten der Tabellen bleiben wie'
-                        ' gedruckt.'
-                    )
-        editor, _, mail = vol.get('editor', ('', '', ''))
-        version = build_version()
-        para(
-            ', '.join(
-                filter(
-                    None,
-                    (
-                        editor,
-                        version and f'Version {version}',
-                        german_date(build_time()),
-                    ),
-                )
-            ),
-            cls='sign',
-        )
-        if mail and not pdf:
-            para(
-                'Hinweise auf Fehler bitte an ',
-                (mail, f'mailto:{mail}'),
-                '.',
-                cls='contact',
-            )
-        greek_spans(sec)
+        self.C.toc.append((1, 'Editorische Notiz', name, 'notiz'))
+        Notice(sec, self.vol, self.fmt == 'pdf').write()
         self.finish(name, html, body)
 
 

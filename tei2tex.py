@@ -7,6 +7,8 @@ from pathlib import Path
 
 import tei2epub as T
 from tei2book.dom import TEI, H, text_of
+from tei2book.notice import LICENSE_URL
+from tei2book.stamp import build_time, build_version, german_date
 
 HERE = Path(__file__).resolve().parent
 SPECIAL = {
@@ -1002,7 +1004,7 @@ class TeX:
 
     def imprint(self):
         vol, parts = self.book.vol, self.book.vol['parts']
-        version = T.build_version()
+        version = build_version()
         urls = ', '.join(
             r'\url{'
             + text_of(p['header'].find(f'.//{TEI}idno[@type="URLWeb"]'))
@@ -1019,7 +1021,7 @@ class TeX:
                     r'Diese Ausgabe steht unter der Lizenz Creative Commons'
                     r' Namensnennung – Weitergabe unter gleichen '
                     r'Bedingungen 4.0 (CC BY-SA 4.0), \url{'
-                    + T.LICENSE_URL
+                    + LICENSE_URL
                     + r'}. Die editorische Notiz am'
                     r' Ende des Bandes nennt die Textgrundlage '
                     r'und alle Eingriffe.\par',
@@ -1057,7 +1059,7 @@ class TeX:
                             None,
                             (
                                 version and 'Version ' + esc(version),
-                                T.german_date(T.build_time()),
+                                german_date(build_time()),
                             ),
                         )
                     )

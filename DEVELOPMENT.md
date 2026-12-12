@@ -77,6 +77,19 @@ Erstelldatum in der Notiz, `dcterms:modified` und Zeitstempel im ZIP. Das
 Makefile setzt die Variable in einem Git-Checkout auf die Zeit des letzten
 Commits. Die Buch-ID ist eine UUIDv5 aus Edition, Band und Varianten.
 
+### Umbauten prüfen
+
+Soll eine Änderung am Code die Ausgabe nicht ändern, vergleicht
+`tools/compare_builds.py` zwei Stände von `build/`: alle Dateien in den EPUBs,
+die `.tex`-Dateien und die Protokolle der Varianten, ohne Version und Datum.
+
+```sh
+make clean
+make && make VARIANT=modern && make pdf && make pdf VARIANT=modern
+mkdir -p work && cp -a build work/baseline   # einmal, vor dem Umbau
+python3 tools/compare_builds.py work/baseline build
+```
+
 ### Quellen
 
 Die DTA-Transkriptionen (Edition `erstausgaben`) liegen unverändert unter
@@ -118,7 +131,7 @@ editions/<edition>/      eine Textgrundlage
   sperrsatz.py           Erfassungsfehler im Sperrsatz
   notes.py               nicht transkribierte Fußnoten aus Tabellen
 variants/                optionale Textbearbeitungen (Orthographie), s. unten
-tools/                   Umschläge, Wortliste der Variante modern
+tools/                   Umschläge, Wortliste der Variante modern, Prüfungen
 experiments/             abgebrochener Pilot: Bd. 1 nach der 4. Auflage aus
   vierte-auflage/        Scan + OCR (siehe dortige README)
 ```

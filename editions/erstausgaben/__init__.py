@@ -838,7 +838,7 @@ for _vol in VOLUMES.values():
             ),
             'publisher': 'Selbstverlag Holger Weiß, Berlin',
             'homepage': 'https://kapital.weiss-berlin.de',
-            'printer': 'Lulu Press, Inc., Morrisville\u00a0(USA)',
+            'printer': 'Lulu Press, Inc., Durham\u00a0(USA)',
             'factual_note': (
                 ', auch wo die MEGA² sie nach den Quellen verbessert.'
             ),

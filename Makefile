@@ -22,9 +22,14 @@ DATEENV := $(if $(EPOCH),SOURCE_DATE_EPOCH=$(EPOCH)) \
 TEXENV  := TEXINPUTS=.:$(CURDIR)/latex: TTFONTS=$(CURDIR)/latex/fonts: \
            $(if $(EPOCH),$(DATEENV) FORCE_SOURCE_DATE=1)
 
-.PHONY: all check pdf covers jackets clean
+.PHONY: all dist check pdf covers jackets clean
 
 all: $(EPUBS)
+
+# EPUBs und PDFs in beiden Fassungen, wie im Release
+dist:
+	$(MAKE) VARIANT= all pdf
+	$(MAKE) VARIANT=modern all pdf
 
 $(OUT)/kapital-%.epub: $(SOURCES)
 	@mkdir -p $(OUT)

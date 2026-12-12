@@ -14,6 +14,11 @@ from .notice import Notice
 from .source import Part
 from .typography import Typography
 
+NUMBERING = re.compile(
+    r'(?:(?P<roman>[IVX]+\.)|(?P<digit>\d+\))'
+    r'|(?P<upper>[A-D][.)])|(?P<lower>[a-c]\)))\s'
+)
+
 
 class Book:
     pdf = False  # the notice differs in places
@@ -44,7 +49,7 @@ class Book:
         self.C.notes = []
         return xhtml_doc(title, body_cls)
 
-    def finish(self, name, html, body):
+    def finish(self, name, html):
         C = self.C
         saved, C.pending_pb = C.pending_pb, []
         if C.notes:
@@ -130,7 +135,7 @@ class Book:
             sec.append(notes)
             for aside in notes.iter(H + 'aside'):
                 self.note_file[aside.get('id')] = name
-            self.finish(name, html, body)
+            self.finish(name, html)
 
     def front(self, part):
         C = self.C
@@ -154,7 +159,7 @@ class Book:
                 sec.set(EPT, 'preface')
                 sec.set('role', 'doc-preface')
                 C.div(c, sec)
-                self.finish(name, html, body)
+                self.finish(name, html)
 
     def titlepage(self, part, tp):
         C = self.C
@@ -189,7 +194,7 @@ class Book:
         etree.strip_tags(sec, H + 'em', H + 'strong')
         if part.config.get('toc_title'):
             C.toc_front.append((1, part.config['toc_title'], name, 'titel'))
-        self.finish(name, html, body)
+        self.finish(name, html)
 
     def dedication(self, div):
         C = self.C
@@ -204,7 +209,7 @@ class Book:
         for b in sec.iter(H + 'strong'):
             b.tag = H + 'span'
             b.set('class', 'd-name')
-        self.finish(name, html, body)
+        self.finish(name, html)
 
     def contents(self, part, div):
         C = self.C
@@ -237,19 +242,7 @@ class Book:
                 and not text_of(c).replace('Seite', '').strip()
             ):
                 continue
-            headers, txt, ref = [], c.text or '', c.find(TEI + 'ref')
-            for ch in c:
-                if local(ch) == 'hi' and ch.get('rendition') == '#c':
-                    hx = etree.Element('x')
-                    C.inline(ch, el(hx, 'td'), True)
-                    headers.append(hx[0])
-                elif local(ch) == 'lb':
-                    txt += ' '
-                elif local(ch) != 'ref':
-                    txt += ''.join(ch.itertext())
-                if local(ch) != 'ref':
-                    txt += ch.tail or ''
-            label = ' '.join(txt.split())
+            headers, label = self.contents_item(c)
             for hd in headers:
                 tr = el(t, 'tr', 'lv-book')
                 hd.set('colspan', '2')
@@ -260,36 +253,13 @@ class Book:
                 pending = []
             if not label:
                 continue
-            if re.match(self.vol['patterns']['contents_top'], label):
-                lv, stack = 0, []
-            else:
-                m = re.match(r'([IVX]+\.|\d+\)|[A-D][.)]|[a-c]\))\s', label)
-                kind = None
-                if m:
-                    tok = m.group(1)
-                    kind = (
-                        'roman'
-                        if tok[0] in 'IVX'
-                        else (
-                            'digit'
-                            if tok[0].isdigit()
-                            else 'upper' if tok[0].isupper() else 'lower'
-                        )
-                    )
-                if kind is None:
-                    lv = 1
-                elif kind in stack:
-                    lv = stack.index(kind) + 1
-                    stack = stack[:lv]
-                else:
-                    stack.append(kind)
-                    lv = len(stack)
+            lv = self.contents_level(label, stack)
             tr = el(t, 'tr', f'lv{lv}')
             td = el(tr, 'td', 'ti')
             for n in pending:
                 C.page_anchor(td, n)
             pending = []
-            tdp = el(tr, 'td', 'pg')
+            tdp, ref = el(tr, 'td', 'pg'), c.find(TEI + 'ref')
             if ref is not None:
                 pg = re.split(r'[—–-]', ref.text.strip())[0].strip()
                 href = f'@@PAGE:{part.config["prefix"]}{pg}@@'
@@ -297,7 +267,38 @@ class Book:
                 el(tdp, 'a', href=href).text = ref.text.strip()
             else:
                 add_text(td, label)
-        self.finish(name, html, body)
+        self.finish(name, html)
+
+    def contents_item(self, item):
+        """The centered lines of an entry as cells and the rest as text."""
+        headers, text = [], item.text or ''
+        for c in item:
+            if local(c) == 'ref':
+                continue
+            if local(c) == 'hi' and c.get('rendition') == '#c':
+                hd = el(etree.Element('x'), 'td')
+                self.C.inline(c, hd, True)
+                headers.append(hd)
+            elif local(c) == 'lb':
+                text += ' '
+            else:
+                text += ''.join(c.itertext())
+            text += c.tail or ''
+        return headers, ' '.join(text.split())
+
+    def contents_level(self, label, stack):
+        """The level of an entry by its numbering; the stack holds the kinds
+        of numbers of the levels above."""
+        if re.match(self.vol['patterns']['contents_top'], label):
+            stack.clear()
+            return 0
+        m = NUMBERING.match(label)
+        if not m:
+            return 1
+        if m.lastgroup not in stack:
+            stack.append(m.lastgroup)
+        del stack[stack.index(m.lastgroup) + 1 :]
+        return len(stack)
 
     # -- body ---------------------------------------------------------------
 
@@ -311,82 +312,79 @@ class Book:
                 break
             if local(c) == 'pb' and c.get('n'):
                 C.pending_pb.append(c.get('n'))
-        buch_head = buch.find(TEI + 'head')
-        first = True
+        self.book_head = buch.find(TEI + 'head')
         for grp in buch:
             tag = local(grp)
             if tag == 'pb' and grp.get('n'):
                 C.pending_pb.append(grp.get('n'))
             if tag != 'div':
                 continue
-            head = grp.find(TEI + 'head')
-            htxt = text_of(head)
-            subdivs = grp.findall(TEI + 'div')
-            if not subdivs or re.match(patterns['undivided'], htxt):
-                name = self.name()
-                html, body = self.start(name, htxt.rstrip('.'))
-                sec = el(body, 'section', 'chapter')
-                if re.match(patterns['appendix'], htxt):
-                    sec.set(EPT, 'appendix')
-                    sec.set('role', 'doc-appendix')
-                if first:
-                    self.book_heading(part, buch_head, sec)
-                    first = False
-                C.div(grp, sec)
-                self.finish(name, html, body)
+            title = text_of(grp.find(TEI + 'head'))
+            if grp.find(TEI + 'div') is not None and not re.match(
+                patterns['undivided'], title
+            ):
+                self.sections(part, grp)
                 continue
-            sec_no, pre = 0, []
-            for node in grp:
-                t = local(node)
-                if t == 'div':
-                    sec_no += 1
-                    name = self.name()
-                    html, body = self.start(
-                        name, text_of(node.find(TEI + 'head')).rstrip('.')
-                    )
-                    sec = el(body, 'section', 'chapter')
-                    if self.first_body is None:
-                        self.first_body = name
-                    if sec_no == 1:
-                        if first:
-                            self.book_heading(part, buch_head, sec)
-                            first = False
-                        hid = f'g{self.file_seq}'
-                        toc = part.in_contents(head)
-                        C.heading(head, sec, 2, hid, toc)
-                        C.flow(pre, sec)
-                    C.div(node, sec)
-                    self.finish(name, html, body)
-                elif t == 'pb':
-                    if sec_no == 0:
-                        pre.append(node)
-                    elif node.get('n'):
-                        C.pending_pb.append(node.get('n'))
-                elif t in ('head', 'lb', 'milestone', 'cb', None):
-                    continue
-                elif sec_no == 0:
-                    pre.append(node)
-                else:
-                    sys.exit(f'content between sections: {t}')
+            name, html, sec = self.open_chapter(part, grp)
+            if re.match(patterns['appendix'], title):
+                sec.set(EPT, 'appendix')
+                sec.set('role', 'doc-appendix')
+            C.div(grp, sec)
+            self.finish(name, html)
 
-    def book_heading(self, part, buch_head, sec):
-        hid, toc = f'buch{self.file_seq}', part.in_contents(buch_head)
-        self.C.heading(buch_head, sec, 1, hid, toc, cls='book')
+    def open_chapter(self, part, div):
+        """A new file; the first one of a part opens with the heading of the
+        book."""
+        name = self.name()
+        html, body = self.start(
+            name, text_of(div.find(TEI + 'head')).rstrip('.')
+        )
+        sec = el(body, 'section', 'chapter')
+        head, self.book_head = self.book_head, None
+        if head is not None:
+            hid, toc = f'buch{self.file_seq}', part.in_contents(head)
+            self.C.heading(head, sec, 1, hid, toc, cls='book')
+        return name, html, sec
+
+    def sections(self, part, grp):
+        """A file for each division of a group; the heading of the group and
+        what follows it go to the first one."""
+        C = self.C
+        head, opening = grp.find(TEI + 'head'), []
+        for node in grp:
+            tag = local(node)
+            if tag == 'div':
+                name, html, sec = self.open_chapter(part, node)
+                if self.first_body is None:
+                    self.first_body = name
+                if opening is not None:
+                    hid, toc = f'g{self.file_seq}', part.in_contents(head)
+                    C.heading(head, sec, 2, hid, toc)
+                    C.flow(opening, sec)
+                    opening = None
+                C.div(node, sec)
+                self.finish(name, html)
+            elif tag in ('head', 'lb', 'milestone', 'cb', None):
+                continue
+            elif opening is not None:
+                opening.append(node)
+            elif tag == 'pb':
+                if node.get('n'):
+                    C.pending_pb.append(node.get('n'))
+            else:
+                sys.exit(f'content between sections: {tag}')
 
     def back(self, part):
         C = self.C
         bk = part.root.find(f'.//{TEI}back')
-        divs = [c for c in bk if local(c) == 'div']
+        divs = [c.get('type') for c in bk if local(c) == 'div']
         if not divs:
             return
-        corr = [d for d in divs if d.get('type') == 'corrigenda']
-        if corr:
+        corrigenda = 'corrigenda' in divs
+        if corrigenda:
             name = self.name('druckfehler')
             html, body = self.start(name, 'Druckfehler')
             sec = el(body, 'section', 'chapter')
-        else:
-            name, html, body = self.files[-1][0], None, None
-            sec = None
         for c in bk:
             if local(c) == 'pb' and c.get('n'):
                 C.pending_pb.append(c.get('n'))
@@ -408,10 +406,9 @@ class Book:
                     C.inline(it, item)
                     link_page(item, part.config['prefix'])
             elif local(c) == 'div' and c.get('type') == 'imprint':
-                if sec is None:
-                    last_html = self.files[-1][1]
+                if not corrigenda:
+                    C.file, last_html = self.files[-1]
                     target = last_html.find(f'.//{H}section[@class="chapter"]')
-                    C.file = name
                     for p in c.findall(TEI + 'p'):
                         e = C.new_block(etree.Element('x'), 'p', 'imprint')
                         C.inline(p, e)
@@ -421,8 +418,8 @@ class Book:
                 else:
                     for p in c.findall(TEI + 'p'):
                         C.paragraph(p, sec, 'imprint')
-        if corr:
-            self.finish(name, html, body)
+        if corrigenda:
+            self.finish(name, html)
 
     # -- editorial notice ---------------------------------------------------
 
@@ -433,7 +430,7 @@ class Book:
         el(sec, 'h1', id='notiz').text = 'Editorische Notiz'
         self.C.toc.append((1, 'Editorische Notiz', name, 'notiz'))
         Notice(sec, self.vol, self.parts, self.pdf).write()
-        self.finish(name, html, body)
+        self.finish(name, html)
 
 
 def heading_order(book):

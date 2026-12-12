@@ -65,10 +65,10 @@ def language(text, share):
     return None
 
 
-def passages(text, words, flags):
-    """(start, end, language) of quotations and of runs of foreign words; an
-    aside in parentheses or brackets within a quotation counts on its own."""
-    out, quoted = [], [False] * len(words)
+def quotations(text, words, flags):
+    """(start, end, language) of the quotations, and the words in quotation
+    marks; an aside in parentheses or brackets counts on its own."""
+    out, quoted = [], set()
 
     def judge(a, b, gaps=()):
         idx = [
@@ -77,26 +77,28 @@ def passages(text, words, flags):
             if x >= a and y <= b and not any(g <= x < h for g, h in gaps)
         ]
         if not idx:
-            return None, idx
+            return None
         share = sum(flags[i] for i in idx) / len(idx)
         rest = ''.join(
             ' ' if any(g <= k < h for g, h in gaps) else text[k]
             for k in range(a, b)
         )
-        return language(rest, share), idx
+        return language(rest, share)
 
     for m in QUOTE.finditer(text):
         asides = [
             (m.start() + p.start(), m.start() + p.end())
             for p in re.finditer(r'\([^()]*\)|\[[^][]*\]', m.group(0))
         ]
-        lang, idx = judge(m.start(), m.end(), asides)
-        for i, (x, y) in enumerate(words):
-            if m.start() <= x and y <= m.end():
-                quoted[i] = True
+        lang = judge(m.start(), m.end(), asides)
+        quoted |= {
+            i
+            for i, (x, y) in enumerate(words)
+            if m.start() <= x and y <= m.end()
+        }
         start = m.start() + m.group(0).startswith('„')
         for g, h in asides:
-            own, _ = judge(g, h)
+            own = judge(g, h)
             if lang and own != lang:
                 out.append((start, g, lang))
                 start = h
@@ -104,37 +106,58 @@ def passages(text, words, flags):
                 out.append((g, h, own))
         if lang:
             out.append((start, m.end() - m.group(0).endswith('“'), lang))
+    return out, quoted
+
+
+def foreign_runs(text, words, flags, quoted):
+    """(start, end, language) of the runs of foreign words outside quotation
+    marks, without German function words at their ends."""
+
+    def word(i):
+        return text[slice(*words[i])]
+
+    def continues(j):
+        return (
+            j < len(words)
+            and flags[j]
+            and j not in quoted
+            and not re.search(
+                r'[„“()[\]:;]', text[words[j - 1][1] : words[j][0]]
+            )
+        )
+
     i = 0
     while i < len(words):
-        if not flags[i] or quoted[i]:
+        if not flags[i] or i in quoted:
             i += 1
             continue
-        j = i
-        while (
-            j + 1 < len(words)
-            and flags[j + 1]
-            and not quoted[j + 1]
-            and not re.search(
-                r'[„“()[\]:;]', text[words[j][1] : words[j + 1][0]]
-            )
+        end = i + 1
+        while continues(end):
+            end += 1
+        first, last = i, end - 1
+        while last > first and word(last).lower() in FUNCTION['de']:
+            last -= 1
+        while first < last and (
+            len(word(first)) == 1 or word(first).lower() in FUNCTION['de']
         ):
-            j += 1
-        k = j
-        while k > i and text[slice(*words[k])].lower() in FUNCTION['de']:
-            k -= 1
-        while i < k and (
-            len(text[slice(*words[i])]) == 1
-            or text[slice(*words[i])].lower() in FUNCTION['de']
-        ):
-            i += 1
-        a = max(text.rfind(c, 0, words[i][0]) for c in ' \n\t') + 1
-        b = words[k][1] + len(TRAIL.match(text[words[k][1] :]).group(0))
-        lang = language(text[a:b], 0) if k - i >= 2 else None
-        if lang:
-            out.append((a, b, lang))
-        i = j + 1
+            first += 1
+        if last - first >= 2:
+            a = max(text.rfind(c, 0, words[first][0]) for c in ' \n\t') + 1
+            b = words[last][1]
+            b += len(TRAIL.match(text[b:]).group(0))
+            lang = language(text[a:b], 0)
+            if lang:
+                yield a, b, lang
+        i = end
+
+
+def passages(text, words, flags):
+    """(start, end, language) of the foreign passages in a block, in order and
+    without overlaps."""
+    found, quoted = quotations(text, words, flags)
+    found += foreign_runs(text, words, flags, quoted)
     merged = []
-    for a, b, lang in sorted(out):
+    for a, b, lang in sorted(found):
         if merged and merged[-1][2] == lang and joins(text[merged[-1][1] : a]):
             merged[-1] = (merged[-1][0], max(b, merged[-1][1]), lang)
             continue

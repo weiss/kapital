@@ -32,8 +32,8 @@ $(OUT)/kapital-%.epub: $(SOURCES)
 check: $(EPUBS)
 	for f in $^; do $(EPUBCHECK) --failonwarnings "$$f" || exit 1; done
 
-# PDF über LuaLaTeX (braucht die deutschen und griechischen Trennmuster; die
-# Schriften liegen in latex/fonts)
+# PDF über LuaLaTeX (braucht die Trennmuster für Deutsch, Griechisch, Englisch,
+# Französisch und Italienisch; die Schriften liegen in latex/fonts)
 pdf:
 	@mkdir -p $(OUT)/tex
 	for b in $(BANDS); do \

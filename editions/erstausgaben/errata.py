@@ -613,6 +613,9 @@ K1_TEXT = [
     ('progettar sistimi', 'progettar sistemi'),
     ('thus emerced', 'thus amerced'),
     ('jeder andren Waaren <hi', 'jeder andren Waare <hi'),
+    ('harmonire</note>', 'harmonire.</note>'),
+    ('abzutreiben versprachen</note>', 'abzutreiben versprachen.</note>'),
+    ('p. 163 Note</note>', 'p. 163 Note.</note>'),
 ]
 
 K2_TEXT = [

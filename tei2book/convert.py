@@ -25,8 +25,8 @@ from .typography import FRACTIONS
 TABLE_CLASS = {'l': 'al', 'r': 'ar', 'u': 'un', 't': 'tx', 'm': 'am'}
 TABLE_TEXT = 7  # em that a column of running text counts for at most
 # classes of kapital.css with their font size and cell padding in em; a table
-# gets the first one
-# with which its estimated width stays within TABLE_LINE em of the running text
+# gets the first one with which its estimated width stays within TABLE_LINE em
+# of the running text
 TABLE_SIZES = [
     ('', 0.86, 0.8),
     ('s8', 0.78, 0.8),
@@ -37,28 +37,35 @@ TABLE_LINE = 23
 BLOCK_TAGS = ('list', 'table', 'lg', 'cit')
 
 
+def char_width(ch):
+    if ch.isdigit() or ch == '\u2007':
+        return 0.5
+    if ch in FRACTIONS + '—%':
+        return 0.75
+    if ch in '+=×−':
+        return 0.6
+    if ch.isupper() or ch in 'mw':
+        return 0.64
+    return 0.46 if ch.isalpha() else 0.26
+
+
 def text_width(s):
     """Rough width of a string in em, for a text face of ordinary width."""
-    return sum(
-        (
-            0.5
-            if ch.isdigit() or ch == '\u2007'
-            else (
-                0.75
-                if ch in FRACTIONS + '—%'
-                else (
-                    0.6
-                    if ch in '+=×−'
-                    else (
-                        0.64
-                        if ch.isupper() or ch in 'mw'
-                        else 0.46 if ch.isalpha() else 0.26
-                    )
-                )
-            )
-        )
-        for ch in s
-    )
+    return sum(map(char_width, s))
+
+
+def cell_width(cell, running):
+    """Rough width of a table cell; running text may wrap between words."""
+    xml = etree.tostring(cell, encoding='unicode', with_tail=False)
+    lines = [
+        re.sub(r'<[^>]*>', '', line)
+        for line in re.split(r'<[^<>]*br\s*/>', xml)
+    ]
+    width = max(map(text_width, lines))
+    if not running:
+        return width
+    words = re.split(r'[\s-]+', lines[0])
+    return max(min(width, TABLE_TEXT), max(map(text_width, words)) + 0.4)
 
 
 def link_page(item, prefix):
@@ -409,7 +416,29 @@ class Converter:
                 self.inline(cell, td)
                 rstrip_end(td)
 
+    def head_cell(self, cell, tr, kind, span, grouped):
+        c = el(
+            tr, 'th', TABLE_CLASS[kind] if span == 1 and kind in 'lr' else None
+        )
+        inner = el(c, 'span', 'grp') if grouped else c
+        self.inline(cell, inner, br=True)
+        rstrip_end(inner, ASCII_SPACE)
+        if not ''.join(c.itertext()).strip():
+            c.tag = H + 'td'
+        return c
+
+    def body_cell(self, cell, tr, kind, span, before_unit):
+        cls = [TABLE_CLASS[kind]] if span == 1 and kind in TABLE_CLASS else []
+        if before_unit:
+            cls.append('pu')
+        c = el(tr, 'td', ' '.join(cls) or None)
+        self.inline(cell, c, br=True)
+        rstrip_end(c, ASCII_SPACE)
+        return c
+
     def text_table(self, tab, parent):
+        """A table transcribed from the facsimile; its size depends on the
+        estimated width of its columns."""
         self.part.text_tables.append(
             (tab.get('_page'), tab.get('_facs'), int(tab.get('_count', '0')))
         )
@@ -420,73 +449,33 @@ class Converter:
         for pb in breaks:
             t.remove(pb)
         rows = tab.findall(TEI + 'row')
+        heads = [row.get('role') == 'label' for row in rows]
         width, wide = [0] * len(types), []
         for i, row in enumerate(rows):
-            head = row.get('role') == 'label'
-            cls = (
-                ['h']
-                if head
-                else (
-                    ['rule']
-                    if row.get('_rule')
-                    or (i and rows[i - 1].get('role') == 'label')
-                    else []
-                )
-            )
-            tr = el(t, 'tr', ' '.join(cls) or None)
+            if heads[i]:
+                cls = 'h'
+            elif row.get('_rule') or (i and heads[i - 1]):
+                cls = 'rule'
+            else:
+                cls = None
+            tr = el(t, 'tr', cls)
             for cell in row.findall(TEI + 'cell'):
                 j, span, down = (
                     int(cell.get('_col')),
                     int(cell.get('cols', 1)),
                     int(cell.get('rows', 1)),
                 )
-                if head:
-                    c = el(
-                        tr,
-                        'th',
-                        (
-                            TABLE_CLASS[types[j]]
-                            if span == 1 and types[j] in 'lr'
-                            else None
-                        ),
-                    )
-                    if (
-                        span > 1
-                        and i + down < len(rows)
-                        and rows[i + down].get('role') == 'label'
-                    ):
-                        c = el(c, 'span', 'grp')
+                if heads[i]:
+                    grouped = span > 1 and any(heads[i + down : i + down + 1])
+                    c = self.head_cell(cell, tr, types[j], span, grouped)
                 else:
-                    kind = (
-                        [TABLE_CLASS[types[j]]]
-                        if span == 1 and types[j] in TABLE_CLASS
-                        else []
-                    )
-                    if types[j + span : j + span + 1] == ['u']:
-                        kind.append('pu')
-                    c = el(tr, 'td', ' '.join(kind) or None)
-                self.inline(cell, c, br=True)
-                rstrip_end(c, ASCII_SPACE)
-                if c.tag == H + 'th' and not ''.join(c.itertext()).strip():
-                    c.tag = H + 'td'
-                lines = re.split(
-                    r'<[^<>]*br\s*/>',
-                    etree.tostring(c, encoding='unicode', with_tail=False),
-                )
-                w = max(text_width(re.sub(r'<[^>]*>', '', ln)) for ln in lines)
-                if types[j] == 't' and not head:
-                    words = re.split(
-                        r'[\s-]+', re.sub(r'<[^>]*>', '', lines[0])
-                    )
-                    w = max(
-                        min(w, TABLE_TEXT),
-                        max(text_width(x) for x in words) + 0.4,
-                    )
+                    unit = types[j + span : j + span + 1] == ['u']
+                    c = self.body_cell(cell, tr, types[j], span, unit)
+                w = cell_width(c, types[j] == 't' and not heads[i])
                 if span == 1:
                     width[j] = max(width[j], w)
-                elif head or span < len(types):
+                elif heads[i] or span < len(types):
                     wide.append((j, span, w))
-                c = c if c.tag != H + 'span' else c.getparent()
                 if span > 1:
                     c.set('colspan', str(span))
                 if down > 1:
@@ -514,14 +503,8 @@ class Converter:
         self.inline(head, h, br=level <= self.part.config['br_levels'])
         etree.strip_tags(h, H + 'em', H + 'strong')
         for extra in h.findall(H + 'br')[1:]:
-            add_text_before = extra.getprevious()
-            if add_text_before is not None:
-                add_text_before.tail = (
-                    (add_text_before.tail or '') + ' ' + (extra.tail or '')
-                )
-            else:
-                h.text = (h.text or '') + ' ' + (extra.tail or '')
-            h.remove(extra)
+            extra.tail = ' ' + (extra.tail or '')
+            remove_keep_tail(extra)
         rstrip_end(h)
         if toc:
             self.toc_add(level, head, hid)

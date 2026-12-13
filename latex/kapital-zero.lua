@@ -56,6 +56,7 @@ local function process(head, parent)
         local inner = node.insert_before(n, n, new(KERN, 1, 'kern', dx))
         local box = new(HLIST, nil, 'list', inner)
         box.width = 0
+        box.dir = 'TLT'
         for _, m in ipairs({
           new(WHATSIT, SAVE),
           new(WHATSIT, MATRIX, 'data', string.format('1 0 %.4f 1', SLANT)),

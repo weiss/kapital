@@ -775,7 +775,8 @@ class TeX:
             if lab:
                 level = self.levels[h.get('id')] - 1
                 marks.append(
-                    rf'\bookmark[level={level},dest={h.get("id")}]'
+                    rf'\bookmark[level={level},'
+                    r'dest=\csname @currentHref\endcsname]'
                     + '{'
                     + re.sub(r'[\\{}]', '', lab)
                     + '}'

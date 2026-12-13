@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Fail on overfull lines and on warnings of LaTeX, classes and packages in
-LuaLaTeX logs."""
+"""Fail on overfull lines and on warnings of LuaTeX, LaTeX, classes and
+packages in LuaLaTeX logs."""
 
 import re
 import sys
 
 WARNING = re.compile(
-    r'Overfull \\hbox|(LaTeX( Font)?|(Class|Package) \S+) Warning'
+    r'Overfull \\hbox|(LaTeX( Font)?|(Class|Package) \S+) Warning|warning +\('
 )
 # intended: polytonic Greek via greek.ldf, German in the 1901 orthography
 IGNORE = re.compile(

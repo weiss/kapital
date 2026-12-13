@@ -226,9 +226,20 @@ Schutzumschläge (`ci.yml`); die Schutzumschläge liegen nur dort, als Artefakt
 den EPUBs als `marx-kapital-<band>-<jahr>[-modern].epub` und den PDFs als
 `marx-kapital-<band>[.<teil>]-<jahr>[-modern].pdf`.
 
-Versionen 0.Y.Z sind Vorabfassungen. Ab 1.0.0 zählt Z reine Korrekturen, Y
-weitergehende Überarbeitungen; ein neues X steht für eine wesentlich geänderte
-Edition.
+Versionen 0.Y.Z sind Vorabfassungen. Ab 1.0.0 sagt die Version, was sich
+mindestens geändert hat; eine höhere Stufe ist immer erlaubt:
+
+- **Z:** Der Text bleibt in allen Bänden und beiden Fassungen gleich, Wort für
+  Wort und Zeichen für Zeichen. Geändert haben sich etwa Satz, Seitenumbrüche,
+  EPUB, Metadaten oder der Bau.
+- **Y:** Der Text ändert sich in mindestens einer Fassung, durch Korrekturen
+  oder Entscheidungen der heutigen Schreibung.
+- **X:** Die Textgrundlage oder die Grundsätze in EDITORIAL.md ändern sich,
+  nicht bloß Einzelfälle unter den bisherigen Regeln.
+
+Bei Lulu bekommt ein Buch einen neuen Buchblock, sobald sich sein Text geändert
+hat, bei reinen Satzänderungen nach Ermessen; ändert sich dabei die
+Rückenbreite, auch einen neuen Schutzumschlag.
 
 Die Version kommt aus `git describe --tags --dirty` (oder `VERSION=…`) und steht
 mit dem Datum im Impressum der PDFs, unter der editorischen Notiz und in den

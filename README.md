@@ -55,6 +55,7 @@ Transkriptionen des [Deutschen Textarchivs](https://www.deutschestextarchiv.de/)
 
 Am Ende jedes Bandes nennt eine editorische Notiz die Quelle und alle Eingriffe.
 Die Regeln dahinter stehen ausführlich in [EDITORIAL.md](EDITORIAL.md).
+Änderungen von Version zu Version verzeichnet [NEWS.md](NEWS.md).
 
 ## Quellen
 

@@ -105,7 +105,8 @@ Die Transkriptionen unter `sources/` bleiben unverändert. Korrekturen sind
 Ersetzungen im XML-Text, `(alt, neu)`, und stehen in `errata.py`
 (Druckfehlerlisten, MEGA-Abgleich, Erfassungsfehler) und `sperrsatz.py`. Der
 Suchtext muss genau einmal vorkommen, bei `(alt, neu, n)` genau n-mal; sonst
-bricht der Bau ab. Danach die [Wortlisten](#wortlisten) neu erzeugen.
+bricht der Bau ab. Danach die [Wortlisten](#wortlisten) neu erzeugen. Ab 1.0.0
+bekommt jede Korrektur einen Eintrag in [NEWS.md](NEWS.md).
 
 Was berichtigt wird und was nicht, steht in
 [EDITORIAL.md](EDITORIAL.md#textkorrekturen).
@@ -139,7 +140,9 @@ verteilen sich auf drei Stellen:
   Zahlen (`THOUSANDS`, `KEEP`).
 
 Der Bau der EPUBs protokolliert alle Änderungen in `modern-changes-<teil>.tsv`
-im Ausgabeverzeichnis. Dort zeigt sich, ob eine Ersetzung greift.
+im Ausgabeverzeichnis. Dort zeigt sich, ob eine Ersetzung greift. Ab 1.0.0
+gehört jede Änderung am Ergebnis in [NEWS.md](NEWS.md); welche Stellen
+betroffen sind, zeigt der Vergleich der Protokolle vorher und nachher.
 
 ### Wortlisten
 
@@ -233,7 +236,8 @@ mindestens geändert hat; eine höhere Stufe ist immer erlaubt:
   Wort und Zeichen für Zeichen. Geändert haben sich etwa Satz, Seitenumbrüche,
   EPUB, Metadaten oder der Bau.
 - **Y:** Der Text ändert sich in mindestens einer Fassung, durch Korrekturen
-  oder Entscheidungen der heutigen Schreibung.
+  oder Entscheidungen der heutigen Schreibung. Jede solche Änderung steht in
+  [NEWS.md](NEWS.md).
 - **X:** Die Textgrundlage oder die Grundsätze in EDITORIAL.md ändern sich,
   nicht bloß Einzelfälle unter den bisherigen Regeln.
 

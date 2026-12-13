@@ -61,9 +61,11 @@ Lässt der Duden zwei Schreibungen zu, gilt die von ihm empfohlene („von Neuem
 „bei Weitem“), außer bei Fremdwörtern mit ph („Phantasie“, „Telegraph“,
 „Photographie“) und auf -tial/-tiell („Differentialrente“, „potentiell“).
 
-Unverändert bleiben Marx' Wortformen und Satzbau („andren“, „verschiedne“,
-„geschehn“), fremdsprachige Stellen und frühneuhochdeutsche Zitate (Luther),
-erkannt an typischen Wortformen innerhalb von „…“.
+Angeglichen wird die Schreibung, nicht die Sprache: Was man beim Vorlesen hört,
+bleibt. Unverändert bleiben deshalb Marx' Wortformen und Satzbau („andren“,
+„verschiedne“, „geschehn“), ebenso fremdsprachige Stellen und
+frühneuhochdeutsche Zitate (Luther), erkannt an typischen Wortformen innerhalb
+von „…“.
 
 Geändert wird:
 

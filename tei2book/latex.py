@@ -535,6 +535,8 @@ class TeX:
             )
         if 'dl' in k:
             return r'\text{' + esc(c.text) + r'}\quad '
+        if 'vf' in k:
+            return r'\text{\vfrac{' + c[0].text + '}{' + c[1].text + '}}'
         if 'nobr' in k:
             return self.mtext(c.text)
         raise SystemExit(f'unhandled math <{t}> {k}')

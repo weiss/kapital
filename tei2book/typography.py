@@ -254,7 +254,7 @@ class Typography:
         split_displays(root)
         map_text(root, self.spaces)
         for e in root.iter(H + 'span'):
-            if e.get('class') == 'frac' and re.match(
+            if e.get('class') in ('frac', 'vf') and re.match(
                 rf' [%{self.signs}]', e.tail or ''
             ):
                 e.tail = '\u00a0' + e.tail[1:]

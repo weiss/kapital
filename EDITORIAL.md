@@ -32,6 +32,10 @@ Druckfehler ausweist; die editorische Notiz listet diese Stellen auf.
   bleibt als Satzpunkt („ausbieten. … Wir“). Längere Folgen und solche vor einer
   Zahl sind Füllpunkte in Aufstellungen und bleiben, nur ohne Umbruch.
 - **Griechisch** steht aufrecht, auch wo der Druck es kursiv setzt.
+- **Brüche aus Zahlen bis drei Stellen** stehen schräg in der Zeile wie „⅔“,
+  auch wo der Druck sie stapelt (Bd. 3) und das DTA sie als Formel erfasst hat.
+  Größere Zahlen („5000/11000“) wären in den kleinen Bruchziffern schwer zu
+  lesen und stehen gestapelt, ebenso Brüche mit Variablen („v/C“).
 - **Fremdsprachen:** Das DTA markiert keine Sprachen. Englische, französische
   und italienische Zitate und Quellenangaben erkennt der Konverter an ihren
   Funktionswörtern und an einer Wortliste: Ein Wort gilt als fremdsprachig, wenn

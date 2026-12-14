@@ -3,6 +3,7 @@
 import re
 
 from .dom import add_text, el
+from .tables import VULGAR
 
 
 def read_group(src, i):
@@ -123,7 +124,18 @@ def render_rows(rows, parent, cls, roman):
 
 
 def render_command(name, args, parent, roman):
-    if name == 'frac':
+    if name == 'frac' and all(
+        re.fullmatch(r'\d{1,3}', a.strip()) for a in args
+    ):
+        num, den = (a.strip() for a in args)
+        if f'{num}/{den}' in VULGAR:
+            add_text(parent, VULGAR[f'{num}/{den}'])
+        else:
+            fr = el(parent, 'span', 'vf')
+            el(fr, 'sup').text = num
+            fr[0].tail = '/'
+            el(fr, 'sub').text = den
+    elif name == 'frac':
         fr = el(parent, 'span', 'frac')
         render_tex(args[0].strip(), el(fr, 'span', 'num'), roman)
         el(fr, 'span', 'fs').text = '/'

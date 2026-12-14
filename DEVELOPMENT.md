@@ -224,10 +224,12 @@ def adjust(vol):
 ## Versionen und Releases
 
 GitHub Actions bauen und prüfen bei jedem Push alle EPUBs, PDFs und
-Schutzumschläge (`ci.yml`); die Schutzumschläge liegen nur dort, als Artefakt
-`umschlaege`. Ein Tag der Form `X.Y.Z` erzeugt ein Release (`release.yml`) mit
-den EPUBs als `marx-kapital-<band>-<jahr>[-modern].epub` und den PDFs als
-`marx-kapital-<band>[.<teil>]-<jahr>[-modern].pdf`.
+Schutzumschläge (`ci.yml`). Ein Tag der Form `X.Y.Z` erzeugt ein Release
+(`release.yml`) mit den EPUBs als `marx-kapital-<band>-<jahr>[-modern].epub`,
+den PDFs als `marx-kapital-<band>[.<teil>]-<jahr>[-modern].pdf` und den
+Schutzumschlägen, gebaut im selben Lauf, in `marx-kapital-schutzumschlaege.zip`.
+Version, Seitenzahl und Rückenbreite eines Umschlags stehen im Thema seines PDFs
+(`pdfinfo`).
 
 Versionen 0.Y.Z sind Vorabfassungen. Ab 1.0.0 sagt die Version, was sich
 mindestens geändert hat; eine höhere Stufe ist immer erlaubt:

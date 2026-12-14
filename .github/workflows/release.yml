@@ -44,12 +44,32 @@ jobs:
             done
             shift
           done
+      - name: Build dust jackets
+        run: |
+          make jackets
+          make jackets VARIANT=modern
+          mkdir jackets
+          for d in erstausgaben erstausgaben-modern
+          do
+            set -- 1867 1885 1894
+            for b in 1 2 3
+            do
+              for f in build/$d/kapital-$b*-umschlag.pdf
+              do
+                n=$(basename $f -umschlag.pdf | sed 's/kapital-//; s/-/./')
+                cp $f jackets/marx-kapital-$n-$1${d#erstausgaben}-umschlag.pdf
+              done
+              shift
+            done
+          done
+          cd jackets && zip -q ../dist/marx-kapital-schutzumschlaege.zip *.pdf
       - name: Create release
         uses: ncipollo/release-action@v1
         with:
           name: Das Kapital ${{ github.ref_name }}
           body: >-
             Alle Bände als EPUB und PDF, jeweils in der Schreibung der Vorlage
-            und in heutiger Rechtschreibung.
+            und in heutiger Rechtschreibung; dazu die Schutzumschläge für den
+            gebundenen Druck.
           generateReleaseNotes: true
           artifacts: dist/*

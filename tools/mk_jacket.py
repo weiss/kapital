@@ -3,10 +3,12 @@
 
 Usage: mk_jacket.py <jackets.json> <part> <book.log> <variant> <out.tex>
 
-The page count comes from the LaTeX log of the book.
+The page count comes from the LaTeX log of the book. The PDF's subject names
+it, the spine width and the version from KAPITAL_VERSION.
 """
 
 import json
+import os
 import re
 import sys
 
@@ -45,6 +47,7 @@ TEMPLATE = r"""\documentclass{article}
 \usepackage{fontspec}
 \usepackage{tikz}
 \pagestyle{empty}
+\pdfextension info{/Subject (%(subject)s)}
 \setlength{\parindent}{0pt}
 \frenchspacing
 \setmainfont{CrimsonPro-VF.ttf}[
@@ -167,7 +170,12 @@ def main():
         else ''
     )
     part_sep = '\\enspace·\\enspace '
+    version = os.environ.get('KAPITAL_VERSION')
     tex = TEMPLATE % {
+        'subject': ', '.join(
+            ([f'Version {version}'] if version else [])
+            + [f'{pages} pages', f'spine {fmt(spine)} in']
+        ),
         'width': fmt(width),
         'motif': lines,
         **COLORS,

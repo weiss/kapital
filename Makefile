@@ -77,7 +77,8 @@ jackets:
 	    print(*json.load(open(sys.argv[1]))["volumes"])' \
 	    $(CURDIR)/$(ED)/jackets.json); do \
 	  [ -f kapital-$$p.log ] || continue; \
-	  $(PY) $(CURDIR)/tools/mk_jacket.py $(CURDIR)/$(ED)/jackets.json $$p \
+	  $(DATEENV) $(PY) $(CURDIR)/tools/mk_jacket.py \
+	    $(CURDIR)/$(ED)/jackets.json $$p \
 	    kapital-$$p.log '$(VARIANT)' umschlag-$$p.tex || exit 1; \
 	  for i in 1 2; do \
 	    $(TEXENV) $(LUALATEX) -interaction=batchmode -halt-on-error \

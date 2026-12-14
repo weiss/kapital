@@ -16,7 +16,7 @@
 \linespread{0.9559}\selectfont
 % fehlende Glyphen als Fehler
 \tracinglostchars=3
-\addtokomafont{footnote}{\linespread{1.013}\selectfont\addfontfeatures{LetterSpace=1}}
+\addtokomafont{footnote}{\linespread{1.013}\selectfont}
 \usepackage[british,french,italian,polutonikogreek,main=\Sprache,shorthands=off]{babel}
 \babelprovide[hyphenrules=\Sprache-x-latest]{\Sprache}
 % Schreibung vor 1901 („Werth“, „Theil“): nicht zwischen t und h trennen
@@ -27,23 +27,18 @@
 \directlua{
   luaotfload.add_fallback("kapital",
     {"file:GentiumBook-Regular.ttf:mode=node;"})}
-% Variable Schrift: Grundschrift 400, Fußnoten und kleiner etwas kräftiger
-\setmainfont{CrimsonPro-VF.ttf}[
-  ItalicFont=CrimsonPro-Italic-VF.ttf,
-  BoldFont=CrimsonPro-VF.ttf,
-  BoldItalicFont=CrimsonPro-Italic-VF.ttf,
+% Erewhon (Utopia) auf die x-Höhe von Crimson Pro verkleinert, etwa 10 pt:
+% Satzspiegel, Zeilenabstände und Größenstufen bleiben die für 11 pt
+\setmainfont{Erewhon}[
+  Extension=.otf,
+  UprightFont=*-Regular,
+  ItalicFont=*-Italic,
+  BoldFont=*-Bold,
+  BoldItalicFont=*-BoldItalic,
+  Scale=0.911,
   Ligatures={Common,TeX},
   Numbers={OldStyle,Proportional},
-  RawFeature={fallback=kapital},
-  UprightFeatures={SizeFeatures={
-    {Size=-10, RawFeature={axis={wght=450}}},
-    {Size=10-, RawFeature={axis={wght=400}}}}},
-  ItalicFeatures={SizeFeatures={
-    {Size=-10, RawFeature={axis={wght=450}}},
-    {Size=10-, RawFeature={axis={wght=400}}}}},
-  BoldFeatures={SizeFeatures={{Size=-, RawFeature={axis={wght=650}}}}},
-  BoldItalicFeatures={SizeFeatures={{Size=-, RawFeature={axis={wght=650}}}}}]
-\directlua{dofile(kpse.find_file('kapital-zero.lua'))}
+  RawFeature={fallback=kapital}]
 \newfontfamily\greekfont{GentiumBook-Regular.ttf}[
   ItalicFont=GentiumBook-Italic.ttf,
   Scale=MatchLowercase]
@@ -97,18 +92,7 @@
 \AtBeginDocument{%
   \settowidth{\fnindent}{\footnotesize\ftnm@font\FnWidest\enspace}}
 \makeatother
-% Crimson Pro hat hochgestellte Ziffern, aber keine Buchstaben: das „a“ in „19a“
-% verkleinert und angehoben wie die Ziffern
-\makeatletter
-\deffootnotemark{\fnsup{\thefootnotemark}}
-\newcommand{\fnsup}[1]{\edef\kfn{#1}\let\kfnd\@empty\let\kfnl\@empty
-  \expandafter\@tfor\expandafter\x\expandafter:\expandafter=\kfn\do{%
-    \ifcat a\x\edef\kfnl{\kfnl\x}\else\edef\kfnd{\kfnd\x}\fi}%
-  \textsuperscript{\kfnd}%
-  \ifx\kfnl\@empty\else
-    \raisebox{.19em}{\fontsize{\fpeval{.67*\f@size}}{0}\selectfont\kfnl}%
-  \fi}
-\makeatother
+\deffootnotemark{\textsuperscript{\thefootnotemark}}
 \setlength{\skip\footins}{13pt plus 4pt minus 2pt}
 % Fußnoten ohne Zwischenraum: Strut von 0,7 Fußnotenzeilen
 \setlength{\footnotesep}{7.8pt}

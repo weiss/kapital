@@ -50,17 +50,15 @@ TEMPLATE = r"""\documentclass{article}
 \pdfextension info{/Subject (%(subject)s)}
 \setlength{\parindent}{0pt}
 \frenchspacing
-\setmainfont{CrimsonPro-VF.ttf}[
-  ItalicFont=CrimsonPro-Italic-VF.ttf,
+\defaultfontfeatures{Extension=.otf, Scale=0.911}
+\setmainfont{Erewhon-Regular}[
+  ItalicFont=Erewhon-Italic,
   Ligatures=Common,
   Numbers={OldStyle,Proportional}]
-\newfontfamily\light{CrimsonPro-VF.ttf}[
-  RawFeature={axis={wght=280}}, Numbers=Lining]
-\newfontfamily\lightit{CrimsonPro-Italic-VF.ttf}[
-  RawFeature={axis={wght=300}}, Numbers={OldStyle,Proportional}]
-\newfontfamily\caps{CrimsonPro-VF.ttf}[
-  RawFeature={axis={wght=420}}, Renderer=Node, LetterSpace=22,
-  Numbers=Lining]
+\newfontfamily\light{Erewhon-Regular}[Numbers=Lining]
+\newfontfamily\lightit{Erewhon-Italic}[Numbers={OldStyle,Proportional}]
+\newfontfamily\caps{Erewhon-Regular}[
+  Renderer=Node, LetterSpace=22, Numbers=Lining]
 \definecolor{bg}{HTML}{%(bg)s}
 \definecolor{fg}{HTML}{%(fg)s}
 \definecolor{accent}{HTML}{%(accent)s}

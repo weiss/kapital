@@ -855,7 +855,7 @@ class TeX:
         printer = vol.get('printer') and f'Druckausgabe: {vol["printer"]}'
         pars += [
             '. '.join(esc(x) for x in (vol.get('publisher'), printer) if x),
-            'Gesetzt in Crimson Pro, Griechisch in Gentium Book',
+            'Gesetzt in Erewhon, Griechisch in Gentium Book',
             (f'Version {esc(version)}, ' if version else '')
             + german_date(build_time()),
         ]

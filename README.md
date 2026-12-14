@@ -48,8 +48,8 @@ Transkriptionen des [Deutschen Textarchivs](https://www.deutschestextarchiv.de/)
   im PDF stehen sie am Seitenende.
 - **Seitenzahlen der Erstausgabe** sind erhalten, zum Zitieren und Nachschlagen:
   im PDF am Rand, im EPUB als Seitenliste, sofern der Reader sie anzeigt.
-- **PDF:** 14 × 21,6 cm (5,5″ × 8,5″), gesetzt in Crimson Pro, Griechisch in
-  Gentium Book. Band 1 und 3 sind in je zwei Teile geteilt: Band 1 nach dem
+- **PDF:** 14 × 21,6 cm (5,5″ × 8,5″), gesetzt in Erewhon (Utopia), Griechisch
+  in Gentium Book. Band 1 und 3 sind in je zwei Teile geteilt: Band 1 nach dem
   dritten Kapitel, mit durchlaufender Seitenzählung, Band 3 wie in der
   Erstausgabe.
 
@@ -100,6 +100,6 @@ Wie sich die Dateien selbst bauen, ändern und erweitern lassen, beschreibt
   heutige Schreibung, steht wie die Ausgaben unter CC BY-SA 4.0.
 - **Schriften** unter `latex/fonts/`:
   [SIL Open Font License 1.1](https://openfontlicense.org), Copyright der
-  jeweiligen Projekte, siehe `OFL-CrimsonPro.txt` und `OFL-Gentium.txt` dort.
+  jeweiligen Projekte, siehe `OFL-Erewhon.txt` und `OFL-Gentium.txt` dort.
   Die PDFs betten die Schriften ein; die OFL gilt nicht für Dokumente, die mit
   ihnen gesetzt sind. Die EPUBs betten keine Schriften ein.

@@ -78,7 +78,7 @@ tei2book/                Konverter
                          Befehlszeile, XML-Helfer, Version und Datum
 kapital.css              Stylesheet aller Bände
 latex/praeambel.tex      Präambel der PDFs
-latex/fonts/             Crimson Pro (variabel) und Gentium Book, SIL OFL
+latex/fonts/             Erewhon und Gentium Book, SIL OFL
 editions/<edition>/      eine Textgrundlage
   __init__.py            Bände und Teile (VOLUMES): Konfiguration, Texte der
                          Notiz

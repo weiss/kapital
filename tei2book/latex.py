@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .book import Book
 from .dom import TEI, H, classes, local, remove_keep_tail, table_rows, text_of
-from .setoff import is_calc, sec_title
+from .setoff import is_calc, sec_title, title_line
 from .stamp import build_time, build_version, german_date
 from .tabular import Cell, Tabular
 
@@ -97,12 +97,13 @@ def running(title, original):
 # Seitenwechsel vor einer zentrierten Zeile: nur die Randziffer, kein Strich auf
 # eigener Zeile
 LONE_PB = re.compile(
-    r'\n\n(?:\\noindent ?)?\\pb(\{[^}]*\}\{[^}]*\})\s*\n\n\\(cenline|dispf)\{'
+    r'\n\n(?:\\noindent ?)?\\pb(\{[^}]*\}\{[^}]*\})\s*\n\n'
+    r'\\(cenline|titleline|dispf)\{'
 )
 
 
 SETOFF = re.compile(
-    r'(?:\\noindent ?)?\\(cenline|etline|rline|dispf|fitline)\{'
+    r'(?:\\noindent ?)?\\(cenline|titleline|etline|rline|dispf|fitline)\{'
     r'|\\begin\{hanglist\}(?:\[[^\]]*\])?'
 )
 
@@ -307,6 +308,8 @@ class TeX:
                 return r'\mathpad{$' + m + '$}'
             return '$' + m + '$'
         command = next((v for x, v in LINES.items() if x in k), None)
+        if command == 'cenline' and title_line(c):
+            command = 'titleline'
         if command:
             return self.block_mark(
                 rf'\{command}{{{self.lining(c)}{self.inl(c)}}}'
@@ -377,7 +380,8 @@ class TeX:
         body = self.note_body(note)
         self.in_note -= 1
         if re.match(
-            r'\\(cenline|dispf|etline|begin\{(hanglist|bquote)\})', body
+            r'\\(cenline|titleline|dispf|etline|begin\{(hanglist|bquote)\})',
+            body,
         ):
             body = r'\leavevmode\par\nobreak' + body
         if self.table_notes is not None:

@@ -277,6 +277,12 @@ p.keep {
   break-after: avoid;
 }
 
+p.c.title {
+  margin-top: 1.3em;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
 p.intro {
   page-break-after: avoid;
   break-after: avoid;

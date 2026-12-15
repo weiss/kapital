@@ -28,6 +28,17 @@ def setoff(e):
     )
 
 
+def title_line(e):
+    """A set-off line that opens in bold: the title of a table or list."""
+    for x in e:
+        if 'pb' not in classes(x):
+            break
+    else:
+        return False
+    lead = (e.text or '') + ''.join(y.tail or '' for y in e[: e.index(x)])
+    return x.tag == H + 'strong' and not lead.strip()
+
+
 def sec_title(e, patterns):
     """A paragraph that serves as a heading."""
     return e.tag == H + 'p' and bool(

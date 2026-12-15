@@ -181,6 +181,9 @@
 \newcommand{\cenline}[1]{\par{\kcentering\keeplines\global\@nobreaktrue #1\par}%
   \nobreak\global\@nobreakfalse}
 \makeatother
+% zentrierte Zeile mit fettem Anfang: Titel einer Tabelle oder Liste, vom Text
+% darüber abgesetzt
+\newcommand{\titleline}[1]{\par\addvspace{\bigskipamount}\cenline{#1}}
 % Formelzeile, die nicht umbrechen darf, notfalls auf Satzbreite verkleinert
 \newcommand{\fitline}[1]{\par\noindent\setbox0\hbox{\displayfractrue
   \addfontfeatures{Numbers=Lining}#1}%

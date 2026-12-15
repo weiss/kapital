@@ -20,7 +20,7 @@ from .dom import (
     unwrap,
     xhtml_doc,
 )
-from .setoff import BLOCK_LINES, is_calc, sec_title, setoff
+from .setoff import BLOCK_LINES, is_calc, sec_title, setoff, title_line
 from .stamp import build_time, build_version
 
 CSS = Path(__file__).resolve().parent.parent / 'kapital.css'
@@ -141,6 +141,9 @@ def split_blocks(html, patterns):
             and nxt.tag == H + 'table'
         ):
             last.set('class', last.get('class') + ' keep')
+    for p in html.iter(H + 'p'):
+        if classes(p)[:1] == ['c'] and title_line(p):
+            p.set('class', p.get('class') + ' title')
     mark_calcs(html, patterns)
     mark_intros(html, patterns)
     return html

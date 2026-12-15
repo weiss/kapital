@@ -855,11 +855,12 @@ _emphasis = (
     ' wiedergegeben; in Überschriften entfällt er.'
 )
 _digits = (
-    ' Ziffern und Rechenzeichen sperrt der Druck oft nicht, und bei einzelnen'
-    ' Buchstaben ist Sperrung nicht zu erkennen. Mit hervorgehoben sind sie, wo'
-    ' sie zwischen gesperrten Wörtern stehen, die Menge einer gesperrten Ware'
-    ' angeben („20 Ellen Leinwand“), als Jahreszahl zu einem gesperrten Titel'
-    ' oder als Initiale zu einem gesperrten Namen gehören („F. Engels“).'
+    ' Ziffern, römische Zahlen und Rechenzeichen sperrt der Druck oft nicht,'
+    ' und bei einzelnen Buchstaben ist Sperrung nicht zu erkennen. Mit'
+    ' hervorgehoben sind sie, wo sie zwischen gesperrten Wörtern stehen, die'
+    ' Menge einer gesperrten Ware angeben („20 Ellen Leinwand“), als Jahreszahl'
+    ' zu einem gesperrten Titel, als Zählung zu einem gesperrten Wort („Form'
+    ' II“) oder als Initiale zu einem gesperrten Namen gehören („F. Engels“).'
 )
 for _vol in VOLUMES.values():
     _vol['emphasis_note'] = _emphasis + _vol.get('emphasis_note', '') + _digits

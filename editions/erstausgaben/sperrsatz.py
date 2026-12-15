@@ -8,8 +8,10 @@ and the emphasis often starts one letter early ("Wert<hi>hgrösse" for
 Digits and the signs = and + are mostly not spaced; digits() extends the
 emphasis over them where they stand between spaced words, give the quantity of
 a spaced commodity ("20 Ellen Leinwand", "x Waare A") or close a spaced title
-within quotation marks ("Lond. 1821"). initials() does the same for initials
-before a spaced name, where spacing cannot be seen ("F. Engels").
+within quotation marks ("Lond. 1821"). roman() extends it over Roman numerals
+after a spaced word ("Tabelle II", "Jakob I."), which are mostly not spaced
+either. initials() does the same for initials before a spaced name, where
+spacing cannot be seen ("F. Engels").
 """
 
 import re
@@ -62,8 +64,17 @@ def initials(s):
     )
 
 
+_ROMAN = re.compile(rf'</hi>({_SP}(?:I{{1,3}}|IV|VI{{0,3}}|IX|X)\b)')
+
+
+def roman(s):
+    return _ROMAN.sub(
+        lambda m: m[1] + '</hi>' if _spaced(m.string, m.start()) else m[0], s
+    )
+
+
 def extend(s):
-    return initials(digits(s))
+    return initials(roman(digits(s)))
 
 
 def shift(pairs):

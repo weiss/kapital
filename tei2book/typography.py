@@ -88,6 +88,20 @@ def split_displays(root):
         p.set('class', ' '.join(filter(None, [p.get('class'), 'cont'])))
 
 
+def continuations(root):
+    """A paragraph that goes on after a list or table in lower case continues
+    the sentence before it and is not indented."""
+    for p in root.iter(H + 'p'):
+        prev = p.getprevious()
+        if prev is None or not (
+            prev.tag == H + 'table' or 'list' in classes(prev)
+        ):
+            continue
+        t = ''.join(p.itertext()).lstrip()
+        if t[:1].islower() and 'cont' not in classes(p):
+            p.set('class', ' '.join(filter(None, [p.get('class'), 'cont'])))
+
+
 def text_before(e):
     """The text between an element and the one before it."""
     prev = e.getprevious()
@@ -252,6 +266,7 @@ class Typography:
 
     def tidy(self, root):
         split_displays(root)
+        continuations(root)
         map_text(root, self.spaces)
         for e in root.iter(H + 'span'):
             if e.get('class') in ('frac', 'vf') and re.match(

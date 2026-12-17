@@ -97,4 +97,6 @@ Geändert wird:
   Druck nicht gliedert (15 000 statt 15000). Ein Komma vor drei Ziffern trennt
   Tausender, jeder andere Punkt oder jedes andere Komma Dezimalen; Ausnahmen
   sind an der MEGA geprüft, die dieselbe Umstellung vornimmt. Uhrzeiten, Maße in
-  Fuß und Zoll und Wechselkurse bleiben, wie sie sind.
+  Fuß und Zoll und Wechselkurse bleiben, wie sie sind. In Listen mit
+  Führungspunkten gilt das auch für fremdsprachige Zeilen, damit die Beträge
+  einer Spalte gleich aussehen.

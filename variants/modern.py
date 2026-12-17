@@ -791,7 +791,8 @@ def phrases_across_lines(segs, foreign):
 NUMBER = re.compile(r'(?<![\d.,])\d+(?:[.,]\d+)+(?!\d)')
 NOT_DECIMAL = re.compile(r'(?:\d+\.\d+ × )+\d+\.\d+|\d+\.\d+(?=[½¼¾⅓⅔⅛⅜⅝⅞])')
 PAD = re.compile(r'^[\u2007\u2008\u202f\u2002\u2004]+(?=\d)')
-LONG = re.compile(r'(?<![\d.,/\u202f])\d{5,}(?![\d/]|[.,]\d)')
+LEADERS = re.compile('(?:\\.\u202f){3}')
+LONG = re.compile(r'(?<![\d.,/])(?<!\d\u202f)\d{5,}(?![\d/]|[.,]\d)')
 
 
 def number(num, key, cell):
@@ -845,6 +846,14 @@ def rep_long(m):
     return new
 
 
+def leader_list(b):
+    """An item of a list whose lines lead with dots to a number, which groups
+    its numbers alike even in foreign text."""
+    return b.tag == TEI + 'item' and any(
+        LEADERS.search(''.join(i.itertext())) for i in b.getparent()
+    )
+
+
 def transform(root, part):
     """Modernize the text; returns the changes as {(old, new): count}."""
     _log.clear()
@@ -875,7 +884,7 @@ def transform(root, part):
                 words[k - 1] if k else '',
                 words[k - 2] if k > 1 else '',
             )
-            if not (n and all(flags[k : k + n])):
+            if not (n and all(flags[k : k + n])) or leader_list(b):
                 new = numbers(new, part['key'], b.tag == TEI + 'cell')
             k += n
             if new != t:

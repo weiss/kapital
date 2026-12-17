@@ -7,7 +7,7 @@ from collections import Counter
 
 from lxml import etree
 
-from . import languages, tables
+from . import languages, leaders, tables
 from .dom import TEI, TEI_NS, XML, local, map_text, remove_keep_tail, text_of
 from .words import LETTER
 
@@ -304,6 +304,7 @@ class Part:
         if config.get('marks_after_stop'):
             marks_after_stop(root)
         self.changes = {v.NAME: v.transform(root, config) for v in variants}
+        leaders.mark(root)
         languages.mark(root, config['words'])
         annotate_pages(root)
         self.root = root

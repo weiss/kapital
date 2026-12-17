@@ -49,6 +49,11 @@ Druckfehler ausweist; die editorische Notiz listet diese Stellen auf.
   alles andere wie im Druck auf seiner letzten Zeile. Tabellen, die für die
   Zeile eines Lesegeräts zu breit sind, sind geteilt. Im PDF ragen zu breite
   Tabellen bis 3 mm in den Bundsteg und sonst nach außen, notfalls verkleinert.
+- **Listen mit Führungspunkten** („Dienende Klasse . . . 1,208,648“) stehen
+  wie im Druck in Spalten: Bezeichnung, Punkte bis zur Zahl, Zahlen
+  rechtsbündig untereinander, Einheit und Summe darunter; Werte, die keine
+  bloßen Zahlen sind („3⅝ p. c.“), linksbündig. Im EPUB stehen die Spalten
+  ohne Punkte.
 - **Seitenverweise** auf denselben Band („Fortzufahren p. 35“) führen als Link
   zu dieser Seite der Erstausgabe, ein Bereich zu seiner ersten Seite. Verweise
   auf andere Bände bleiben ohne Link; Buch I zitieren sie nach späteren

@@ -378,6 +378,20 @@ class Converter:
                     nxt = nxt.getnext()
                 self.braced_list(inner, parent, right)
             return
+        if lst.get('type') == 'leaders':
+            cls = 'list leaders' + (' text' if lst.get('rend') else '')
+            d = self.new_block(parent, 'div', cls)
+            for c in lst:
+                if local(c) == 'item':
+                    item = el(d, 'div', 'item ' + c.get('type', 'line'))
+                    for x in c:
+                        sp = el(item, 'span', x.get('type'))
+                        self.inline(x, sp)
+                        sp.tail = ' '
+                    sp.tail = None
+                elif local(c) == 'pb' and c.get('n'):
+                    self.page_anchor(d, c.get('n'))
+            return
         corr = lst.get('type') == 'corrigenda'
         d = self.new_block(parent, 'div', 'list corr' if corr else 'list')
         for c in lst:

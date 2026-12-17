@@ -83,6 +83,10 @@ def environment(name, body, options=''):
     return f'\\begin{{{name}}}{options}\n{body}\\end{{{name}}}\n\n'
 
 
+def args(*xs):
+    return ''.join('{' + x + '}' for x in xs)
+
+
 def plain(e):
     return ' '.join(''.join(x for x in e.itertext()).split())
 
@@ -104,7 +108,7 @@ LONE_PB = re.compile(
 
 SETOFF = re.compile(
     r'(?:\\noindent ?)?\\(cenline|titleline|etline|rline|dispf|fitline)\{'
-    r'|\\begin\{hanglist\}(?:\[[^\]]*\])?'
+    r'|\\begin\{hanglist\}(?:\[[^\]]*\])?|\\begin\{leaderlist\}\{[lr]\}'
 )
 
 
@@ -380,7 +384,8 @@ class TeX:
         body = self.note_body(note)
         self.in_note -= 1
         if re.match(
-            r'\\(cenline|titleline|dispf|etline|begin\{(hanglist|bquote)\})',
+            r'\\(cenline|titleline|dispf|etline'
+            r'|begin\{(hanglist|leaderlist|bquote)\})',
             body,
         ):
             body = r'\leavevmode\par\nobreak' + body
@@ -602,6 +607,8 @@ class TeX:
             return self.paragraph(b)
         if t in HEADINGS:
             return self.heading(b)
+        if t == 'div' and 'leaders' in k:
+            return self.leader_list(b)
         if t == 'div' and 'list' in k:
             hang = '[1.5em]' if 'corr' in k else '[1em]'
             items = ''.join(self.hanging(it, hang) for it in b)
@@ -696,6 +703,41 @@ class TeX:
             + notes
             + '\\medskip\n\n'
         )
+
+    def leader_list(self, b):
+        outer, self.table_notes = self.table_notes, []
+        sizes, rows, pb = [], [], ''
+        for it in b:
+            if 'pb' in classes(it):
+                pb += self.inline_el(it)
+                continue
+            c = {classes(x)[0]: x for x in it}
+            lab = pb + self.inl(c['term']).replace('\x00', '')
+            pb = ''
+            num = c['amount']
+            u = len(num) == 1 and 'u' in classes(num[0])
+            fig = self.inl(num[0] if u else num)
+            if 'total' in classes(it):
+                sizes.append(r'\lmeasure' + args('', fig, '', ''))
+                rows.append(r'\ltotal' + args(lab, fig))
+                continue
+            note = c.get('marks')
+            mark = (
+                ''.join(a.text for a in note.iter(H + 'a'))
+                if note is not None
+                else ''
+            )
+            unit = self.inl(c['unit']) if 'unit' in c else ''
+            note = self.inl(note) if note is not None else ''
+            sizes.append(r'\lmeasure' + args(lab, fig, mark, unit))
+            rows.append(r'\litem' + '[u]' * u + args(lab, fig, note, unit))
+            # right after its mark, which \footnotetext links to
+            rows[-1] += ''.join(self.table_notes)
+            self.table_notes.clear()
+        self.table_notes = outer
+        body = '\n'.join(sizes) + '\n\\lsetup\n' + '\n'.join(rows) + '\n'
+        align = '{l}' if 'text' in classes(b) else '{r}'
+        return environment('leaderlist', body, align)
 
     def brace(self, b):
         tr = b.find(H + 'tr')

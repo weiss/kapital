@@ -196,6 +196,45 @@
   {\par\smallskip\begingroup\kraggedright\advance\leftskip#1\relax}
   {\par\endgroup\smallskip}
 \newcommand{\hitem}[1][1em]{\hangindent=#1\hangafter=1\noindent}
+% Liste mit Führungspunkten wie im Druck: Bezeichnung, Punkte bis zur Spalte
+% der Zahlen, dahinter Fußnotenzeichen und Einheit; die Spalten richten sich
+% nach den breitesten Einträgen (\lmeasure), die Liste ist höchstens satzbreit.
+% #1: Zahlen rechtsbündig (r) oder Werte linksbündig (l)
+\newdimen\llabw
+\newdimen\lnumw
+\newdimen\lnotew
+\newdimen\lunitw
+\newdimen\lcolw
+\newdimen\lfree
+\makeatletter
+\newenvironment{leaderlist}[1]
+  {\par\smallskip\begingroup\def\lalign{#1}\interlinepenalty=5000
+   \global\llabw=0pt\global\lnumw=0pt\global\lnotew=0pt\global\lunitw=0pt}
+  {\par\endgroup\smallskip}
+\newcommand{\lnums}{%
+  \if r\lalign\addfontfeatures{Numbers={Lining,Monospaced}}\fi}
+\newcommand{\lmax}[2]{\settowidth{\dimen@}{#2}%
+  \ifdim\dimen@>#1\global#1=\dimen@\fi}
+\newcommand{\lmeasure}[4]{{\let\pb\@gobbletwo\let\pbx\@gobble
+  \lmax\llabw{#1}\lmax\lnumw{\lnums#2}\lmax\lnotew{\fnsup{#3}}\lmax\lunitw{#4}}}
+\newcommand{\lsetup}{\lcolw=\dimexpr\lnumw+\lnotew\relax
+  \ifdim\lunitw>0pt \advance\lcolw by \dimexpr.4em+\lunitw\relax\fi
+  \lfree=\dimexpr\linewidth-1.5em-\llabw-3.5em-\lcolw\relax
+  \ifdim\lfree<0pt \lfree=0pt\fi
+  \leftskip=1.5em\relax}
+\newcommand{\lfig}[1]{\hbox to\lnumw{\lnums\if r\lalign\hfil#1\else#1\hfil\fi}}
+\newcommand{\litem}[5][]{\par\penalty\interlinepenalty
+  {\hangindent=1em\hangafter=1
+  \rightskip=\dimexpr\lfree+\lcolw+.5em\relax plus 1fil
+  \parfillskip=-\dimexpr\lcolw+.5em\relax
+  \noindent#2\nobreak\hskip.3em\leaders\hbox to .45em{\hss.\hss}\hfill
+  \nobreak\hskip.5em\ifx\relax#1\relax\lfig{#3}\else\underline{\lfig{#3}}\fi
+  \hbox to\lnotew{#4\hss}%
+  \ifdim\lunitw>0pt \hskip.4em\hbox to\lunitw{#5\hss}\fi\par}}
+\newcommand{\ltotal}[2]{\par\penalty\interlinepenalty
+  {\rightskip=\lfree\parfillskip=0pt
+  \noindent\hfill#1\hskip.5em\lfig{#2}\hskip\dimexpr\lcolw-\lnumw\relax\par}}
+\makeatother
 \newenvironment{bquote}
   {\par\smallskip\begingroup\advance\leftskip2em\parindent=0pt}
   {\par\endgroup\smallskip}

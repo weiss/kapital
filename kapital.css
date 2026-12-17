@@ -333,6 +333,53 @@ div.list div.item {
   padding-left: 1em;
 }
 
+div.leaders {
+  display: table;
+}
+
+div.leaders div.item {
+  display: table-row;
+  text-indent: 0;
+  padding-left: 0;
+}
+
+div.leaders span.term,
+div.leaders span.amount,
+div.leaders span.marks,
+div.leaders span.unit {
+  display: table-cell;
+  vertical-align: bottom;
+}
+
+div.leaders span.term {
+  padding: 0 .8em 0 1em;
+  text-indent: -1em;
+}
+
+div.leaders span.amount {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+div.leaders.text span.amount {
+  text-align: left;
+  font-variant-numeric: normal;
+}
+
+div.leaders span.marks sup {
+  line-height: 0;
+}
+
+div.leaders span.unit {
+  padding-left: .4em;
+  white-space: nowrap;
+}
+
+div.leaders div.total span.term {
+  text-align: right;
+}
+
 .calc, .rek.disp {
   font-variant-numeric: lining-nums;
 }
